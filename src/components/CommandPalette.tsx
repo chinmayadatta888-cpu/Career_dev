@@ -19,12 +19,12 @@ const paletteItems: PaletteItem[] = [
   { id: "prep", label: "Interview prep", description: "Practice for opportunities", href: "/prep", icon: GraduationCap },
   { id: "committee", label: "Hiring committee", description: "Pressure-test your packet", href: "/committee", icon: Gavel },
   { id: "demo", label: "Load demo profile", description: "Use a sample student profile", action: "demo", icon: Sparkles },
-  { id: "reset", label: "Reset workspace", description: "Clear saved profile and progress", action: "reset", icon: RotateCcw },
+  { id: "reset", label: "Reset / New Profile", description: "Save this profile, then start fresh", action: "reset", icon: RotateCcw },
 ];
 
 export function CommandPalette() {
   const router = useRouter();
-  const { loadDemoProfile, resetAll } = useCareerContext();
+  const { loadDemoProfile, resetForNewProfile } = useCareerContext();
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -74,9 +74,9 @@ export function CommandPalette() {
       router.push("/");
       showToast("Demo profile loaded");
     } else if (item.action === "reset") {
-      resetAll();
+      resetForNewProfile();
       router.push("/");
-      showToast("Workspace reset", "neutral");
+      showToast("Fields cleared — previous profile saved.");
     }
   };
 
@@ -94,8 +94,8 @@ export function CommandPalette() {
   };
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} aria-label="Search or jump to a page, Command K" className="btn-secondary inline-flex h-9 items-center gap-2 rounded-lg border border-subtle bg-surface px-2.5 text-[10px] font-medium text-muted transition hover:border-strong hover:bg-subtle hover:text-primary sm:px-3">
-      <Search size={13} /><span>Search / Jump</span><kbd className="ml-1 rounded border border-subtle bg-subtle px-1.5 py-0.5 font-mono text-[9px] text-muted">⌘K</kbd>
+    <button type="button" onClick={() => setOpen(true)} aria-label="Search or jump to a page, Command K" title="Search / Jump · ⌘K" className="btn-secondary inline-flex h-9 items-center gap-2 rounded-lg border border-subtle bg-surface px-2.5 text-[10px] font-medium text-muted transition hover:border-strong hover:bg-subtle hover:text-primary sm:px-3">
+      <Search size={13} /><span className="hidden sm:inline">Search / Jump</span><kbd className="hidden rounded border border-subtle bg-subtle px-1.5 py-0.5 font-mono text-[9px] text-muted sm:ml-1 sm:inline">⌘K</kbd>
     </button>
     {open && <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/35 px-4 pt-[12vh] backdrop-blur-[2px] sm:pt-[16vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl shadow-black/20">

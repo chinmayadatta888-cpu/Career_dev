@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   Code2,
   GraduationCap,
   LoaderCircle,
+  RotateCcw,
   Sparkles,
   Target,
   UploadCloud,
@@ -52,7 +53,7 @@ function mergeUnique(existing: string[], incoming: string[]) {
 export default function OnboardingPage() {
   const router = useRouter();
   const { showToast } = useToast();
-  const { profile, hydrated, updateProfile, loadDemoProfile, resumeProjects, setResumeProjects, githubVerification, setGithubVerification } = useCareerContext();
+  const { profile, hydrated, updateProfile, loadDemoProfile, resumeProjects, setResumeProjects, githubVerification, setGithubVerification, resetForNewProfile, resetVersion } = useCareerContext();
   const uploadInput = useRef<HTMLInputElement>(null);
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumeError, setResumeError] = useState("");
@@ -62,6 +63,19 @@ export default function OnboardingPage() {
   const [githubUsernameEdited, setGithubUsernameEdited] = useState(false);
   const [githubLoading, setGithubLoading] = useState(false);
   const [githubError, setGithubError] = useState("");
+
+  useEffect(() => {
+    if (resetVersion === 0) return;
+    if (uploadInput.current) uploadInput.current.value = "";
+    setResumeLoading(false);
+    setResumeError("");
+    setResumeParsed(false);
+    setDragging(false);
+    setGithubUsername("");
+    setGithubUsernameEdited(false);
+    setGithubLoading(false);
+    setGithubError("");
+  }, [resetVersion]);
 
   const update = <K extends keyof StudentProfile>(key: K, value: StudentProfile[K]) => {
     updateProfile({ ...profile, [key]: value });
@@ -80,6 +94,11 @@ export default function OnboardingPage() {
     setGithubUsername("");
     setGithubUsernameEdited(false);
     router.push("/careers");
+  };
+
+  const clearProfile = () => {
+    resetForNewProfile();
+    showToast("Fields cleared — previous profile saved.");
   };
 
   const parseResume = async (file: File) => {
@@ -204,7 +223,7 @@ export default function OnboardingPage() {
     <form onSubmit={save} className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_295px]">
       <div className="space-y-5">
         <section className="bento-card p-5 sm:p-7">
-          <div className="mb-6 flex items-center gap-3 border-b border-subtle pb-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent"><UserRound size={17} /></span><div><h2 className="text-sm font-semibold">Your profile</h2><p className="mt-0.5 text-xs text-muted">Imported information stays editable and saves on this device.</p></div></div>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent"><UserRound size={17} /></span><div><h2 className="text-sm font-semibold">Your profile</h2><p className="mt-0.5 text-xs text-muted">Imported information stays editable and saves on this device.</p></div></div><button type="button" onClick={clearProfile} className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[10px] sm:px-3"><RotateCcw size={13} />Clear / New Profile</button></div>
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block"><span className="text-[13px] font-semibold text-primary">Your name</span><input required value={profile.name} onChange={(event) => update("name", event.target.value)} placeholder="e.g. Aarav Sharma" className="mt-2 h-11 w-full rounded-xl border border-subtle bg-surface px-3.5 text-sm outline-none transition placeholder:text-muted focus:border-accent-border focus:ring-4 focus:ring-accent-soft" /></label>
             <label className="block"><span className="text-[13px] font-semibold text-primary">Education &amp; year</span><div className="relative mt-2"><GraduationCap size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" /><input required value={profile.education} onChange={(event) => update("education", event.target.value)} placeholder="e.g. B.Tech CSE, 2nd Year" className="h-11 w-full rounded-xl border border-subtle bg-surface pl-10 pr-3 text-sm outline-none transition placeholder:text-muted focus:border-accent-border focus:ring-4 focus:ring-accent-soft" /></div></label>

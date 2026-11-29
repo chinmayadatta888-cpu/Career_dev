@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -34,6 +35,7 @@ import { useToast } from "@/context/ToastContext";
 import { fallbackTaskResources } from "@/lib/fallbackData";
 
 const STORAGE_KEY = "career_companion_v1";
+const ARCHIVED_PROFILES_KEY = "career_companion_profiles_v1";
 
 const emptyProfile = (): StudentProfile => ({
   name: "",
@@ -90,6 +92,9 @@ interface CareerContextValue extends PersistedCareerState {
   setProgress: (progress: ProgressState) => void;
   loadDemoProfile: () => void;
   resetAll: () => void;
+  resetForNewProfile: () => void;
+  tryRestoreProfileByName: (name: string) => boolean;
+  resetVersion: number;
 }
 
 const initialState = (): PersistedCareerState => ({
@@ -110,6 +115,21 @@ const initialState = (): PersistedCareerState => ({
   progress: { activityLog: [] },
 });
 
+function profileArchiveKey(name: string) {
+  return name.trim().toLowerCase().replace(/\s+/g, "");
+}
+
+function normalizePersistedState(parsed: Partial<PersistedCareerState>): PersistedCareerState {
+  const defaults = initialState();
+  const storedActivityLog = (parsed.progress as ProgressState | undefined)?.activityLog;
+  return {
+    ...defaults,
+    ...parsed,
+    profile: { ...emptyProfile(), ...parsed.profile },
+    progress: { activityLog: Array.isArray(storedActivityLog) ? storedActivityLog : [] },
+  };
+}
+
 function createActivity(label: string, category: ActivityLogItem["category"]): ActivityLogItem {
   const timestamp = new Date().toISOString();
   return { id: `activity-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, timestamp, label, category };
@@ -125,6 +145,8 @@ export function CareerProvider({ children }: { children: ReactNode }) {
   const { showToast } = useToast();
   const [state, setState] = useState<PersistedCareerState>(initialState);
   const [hydrated, setHydrated] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
+  const skipPersistForStateRef = useRef<PersistedCareerState | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -132,13 +154,7 @@ export function CareerProvider({ children }: { children: ReactNode }) {
         const saved = window.localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as Partial<PersistedCareerState>;
-          const storedActivityLog = (parsed.progress as ProgressState | undefined)?.activityLog;
-          setState({
-            ...initialState(),
-            ...parsed,
-            profile: { ...emptyProfile(), ...parsed.profile },
-            progress: { activityLog: Array.isArray(storedActivityLog) ? storedActivityLog : [] },
-          });
+          setState(normalizePersistedState(parsed));
         }
       } catch {
         // Keep the in-memory workspace usable when browser storage is unavailable or stale.
@@ -151,6 +167,8 @@ export function CareerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
+    if (state === skipPersistForStateRef.current) return;
+    skipPersistForStateRef.current = null;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -404,6 +422,69 @@ export function CareerProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => setState(initialState()), []);
 
+  const resetForNewProfile = useCallback(() => {
+    let workspaceToArchive = state;
+    if (!hydrated) {
+      try {
+        const current = window.localStorage.getItem(STORAGE_KEY);
+        if (current) workspaceToArchive = normalizePersistedState(JSON.parse(current) as Partial<PersistedCareerState>);
+      } catch {
+        // Continue with the in-memory state if saved data cannot be read.
+      }
+    }
+
+    const archiveKey = profileArchiveKey(workspaceToArchive.profile.name);
+    if (archiveKey) {
+      try {
+        const storedProfiles = window.localStorage.getItem(ARCHIVED_PROFILES_KEY);
+        let profiles: Record<string, PersistedCareerState> = {};
+        if (storedProfiles) {
+          try {
+            const parsed = JSON.parse(storedProfiles) as unknown;
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              profiles = parsed as Record<string, PersistedCareerState>;
+            }
+          } catch {
+            // Replace invalid archive data with a valid archive.
+          }
+        }
+        profiles[archiveKey] = workspaceToArchive;
+        window.localStorage.setItem(ARCHIVED_PROFILES_KEY, JSON.stringify(profiles));
+      } catch {
+        // Clear active data even if this browser cannot archive the old workspace.
+      }
+    }
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // The in-memory workspace still resets if browser storage is unavailable.
+    }
+
+    const clearedState = initialState();
+    skipPersistForStateRef.current = clearedState;
+    setState(clearedState);
+    setHydrated(true);
+    setResetVersion((version) => version + 1);
+  }, [hydrated, state]);
+
+  const tryRestoreProfileByName = useCallback((name: string) => {
+    const archiveKey = profileArchiveKey(name);
+    if (!archiveKey) return false;
+    try {
+      const storedProfiles = window.localStorage.getItem(ARCHIVED_PROFILES_KEY);
+      if (!storedProfiles) return false;
+      const profiles = JSON.parse(storedProfiles) as Record<string, Partial<PersistedCareerState>>;
+      const archived = profiles[archiveKey];
+      if (!archived?.profile?.name) return false;
+      const restoredState = normalizePersistedState(archived);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(restoredState));
+      setState(restoredState);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const value = useMemo<CareerContextValue>(() => ({
     ...state,
     hydrated,
@@ -439,7 +520,10 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     setProgress: (progress) => setState((current) => ({ ...current, progress })),
     loadDemoProfile,
     resetAll,
-  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, setCommitteeSession, setResumeProjects, setGithubVerification, applyRoadmapPatches, recordVetoChallengeResult, loadDemoProfile, resetAll]);
+    resetForNewProfile,
+    tryRestoreProfileByName,
+    resetVersion,
+  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, setCommitteeSession, setResumeProjects, setGithubVerification, applyRoadmapPatches, recordVetoChallengeResult, loadDemoProfile, resetAll, resetForNewProfile, tryRestoreProfileByName, resetVersion]);
 
   return <CareerContext.Provider value={value}>{children}</CareerContext.Provider>;
 }

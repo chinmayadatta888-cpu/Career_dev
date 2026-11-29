@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import {
   Menu,
   Moon,
   PanelTop,
+  RotateCcw,
   Sparkles,
   Sun,
   UserRound,
@@ -25,6 +26,7 @@ import {
 import { useCareerContext } from "@/context/CareerContext";
 import { CommandPalette } from "@/components/CommandPalette";
 import { useTheme } from "@/context/ThemeContext";
+import { useToast } from "@/context/ToastContext";
 
 type WorkflowItem = { href: string; label: string; icon: LucideIcon; done: boolean; flagship?: boolean };
 type AIStatus = "checking" | "ready" | "offline";
@@ -44,12 +46,21 @@ const nextSteps: Record<string, { title: string; label: string; href: string }> 
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { profile, selectedTargetRole, careerRecommendations, assessmentResult, skillGapReport, learningRoadmap,
-    projectRecommendations, prepPackage, committeeSession, progress } = useCareerContext();
+    projectRecommendations, prepPackage, committeeSession, progress, resetForNewProfile } = useCareerContext();
+  const { showToast } = useToast();
   const [aiStatus, setAiStatus] = useState<AIStatus>("checking");
   const aiCheckStarted = useRef(false);
   const { theme, toggleTheme } = useTheme();
+
+  const handleResetProfile = () => {
+    resetForNewProfile();
+    router.push("/");
+    setMobileOpen(false);
+    showToast("Fields cleared — previous profile saved.");
+  };
 
   useEffect(() => {
     if (aiCheckStarted.current) return;
@@ -147,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-subtle/80 bg-surface/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[64px] max-w-[1500px] items-center justify-between gap-4 px-4 sm:px-7 xl:px-10">
           <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} onClick={() => setMobileOpen((open) => !open)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-subtle text-secondary lg:hidden">{mobileOpen ? <X size={18} /> : <Menu size={18} />}</button><div className="truncate text-[13px] font-semibold text-primary">{currentStepTitle}</div></div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><CommandPalette />{selectedTargetRole && <span className="hidden max-w-[32vw] truncate rounded-full border border-subtle bg-surface px-3 py-1.5 text-[10px] font-semibold text-secondary sm:inline-block">{selectedTargetRole}</span>}<button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "bento" ? "Midnight" : "Soft Bento"}`} aria-pressed={theme === "midnight"} title={theme === "bento" ? "Midnight Telemetry" : "Soft Bento Grid"} className="inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span className="theme-switch-track" aria-hidden="true"><span className={`theme-switch-thumb ${theme === "midnight" ? "theme-switch-thumb-midnight" : ""}`} /><span className="relative z-10 flex w-[4.5rem] items-center justify-center gap-1 text-[10px] font-semibold text-secondary"><Sun size={13} />Bento</span><span className="relative z-10 flex w-[4.5rem] items-center justify-center gap-1 text-[10px] font-semibold text-secondary"><Moon size={13} />Midnight</span></span></button><span className="hidden items-center gap-1.5 text-[10px] font-medium text-muted sm:inline-flex" title={aiLabel} aria-label={aiLabel}><span className={`h-2 w-2 rounded-full ${aiColor}`} />{aiLabel}</span></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><CommandPalette />{selectedTargetRole && <span className="hidden max-w-[32vw] truncate rounded-full border border-subtle bg-surface px-3 py-1.5 text-[10px] font-semibold text-secondary 2xl:inline-block">{selectedTargetRole}</span>}<button type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "bento" ? "Midnight" : "Soft Bento"}`} aria-pressed={theme === "midnight"} title={theme === "bento" ? "Midnight Telemetry" : "Soft Bento Grid"} className="inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span className="theme-switch-track" aria-hidden="true"><span className={`theme-switch-thumb ${theme === "midnight" ? "theme-switch-thumb-midnight" : ""}`} /><span className="relative z-10 flex w-7 items-center justify-center gap-1 text-[10px] font-semibold text-secondary sm:w-[4.5rem]"><Sun size={13} /><span className="hidden sm:inline">Bento</span></span><span className="relative z-10 flex w-7 items-center justify-center gap-1 text-[10px] font-semibold text-secondary sm:w-[4.5rem]"><Moon size={13} /><span className="hidden sm:inline">Midnight</span></span></span></button><button type="button" onClick={handleResetProfile} className="btn-secondary flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-[10px] sm:px-3"><RotateCcw size={13} /><span>Reset Profile</span></button><span className="hidden items-center gap-1.5 text-[10px] font-medium text-muted xl:inline-flex" title={aiLabel} aria-label={aiLabel}><span className={`h-2 w-2 rounded-full ${aiColor}`} />{aiLabel}</span></div>
         </div>
         {mobileOpen && <nav aria-label="Mobile career workflow" className="max-h-[70vh] space-y-4 overflow-y-auto border-t border-subtle bg-surface p-4 lg:hidden">{stages.map((stage) => <div key={stage.heading}><div className="mb-1.5 px-2 text-[9px] font-bold tracking-[0.14em] text-muted">{stage.heading}</div><div className="grid grid-cols-2 gap-1">{stage.items.map(({ href, label, icon: Icon, done, flagship }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[10px] font-medium ${pathname === href ? "bg-accent-soft text-accent-hover" : "text-secondary hover:bg-subtle"}`}><Icon size={14} />{label}{flagship && <span className="ml-auto rounded-full bg-accent-soft px-1.5 py-0.5 text-[7px] font-bold uppercase text-accent">Flagship</span>}{done && <Check size={12} className="ml-auto shrink-0 text-success" />}</Link>)}</div></div>)}</nav>}
       </header>
