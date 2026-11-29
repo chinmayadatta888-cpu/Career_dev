@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useCareerContext } from "@/context/CareerContext";
+import { useToast } from "@/context/ToastContext";
 import type { GitHubVerification, ResumeProject, StudentProfile } from "@/types/career";
 import { TagInput } from "@/components/TagInput";
 
@@ -50,6 +51,7 @@ function mergeUnique(existing: string[], incoming: string[]) {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { profile, hydrated, updateProfile, loadDemoProfile, resumeProjects, setResumeProjects, githubVerification, setGithubVerification } = useCareerContext();
   const uploadInput = useRef<HTMLInputElement>(null);
   const [resumeLoading, setResumeLoading] = useState(false);
@@ -120,6 +122,7 @@ export default function OnboardingPage() {
       });
       setResumeProjects(Array.isArray(result.resumeProjects) ? result.resumeProjects : []);
       setResumeParsed(true);
+      showToast("Resume parsed — review the imported details");
     } catch (error) {
       setResumeError(error instanceof Error ? error.message : "The resume could not be parsed.");
     } finally {
@@ -158,6 +161,7 @@ export default function OnboardingPage() {
       setGithubUsername(verification.username);
       setGithubUsernameEdited(true);
       updateProfile({ ...profile, currentSkills: mergeUnique(profile.currentSkills, verification.topLanguages) });
+      showToast(`GitHub scanned · ${verification.publicRepoCount} public repositories`);
     } catch (error) {
       setGithubError(error instanceof Error ? error.message : "GitHub repositories could not be scanned.");
     } finally {

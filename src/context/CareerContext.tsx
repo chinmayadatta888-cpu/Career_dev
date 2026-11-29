@@ -30,6 +30,8 @@ import type {
   SkillGapReport,
   StudentProfile,
 } from "@/types/career";
+import { useToast } from "@/context/ToastContext";
+import { fallbackTaskResources } from "@/lib/fallbackData";
 
 const STORAGE_KEY = "career_companion_v1";
 
@@ -120,6 +122,7 @@ function appendActivity(progress: ProgressState, ...items: ActivityLogItem[]): P
 const CareerContext = createContext<CareerContextValue | null>(null);
 
 export function CareerProvider({ children }: { children: ReactNode }) {
+  const { showToast } = useToast();
   const [state, setState] = useState<PersistedCareerState>(initialState);
   const [hydrated, setHydrated] = useState(false);
 
@@ -193,7 +196,8 @@ export function CareerProvider({ children }: { children: ReactNode }) {
       prepAnswers: current.selectedTargetRole === selectedTargetRole ? current.prepAnswers : {},
       committeeSession: current.selectedTargetRole === selectedTargetRole ? current.committeeSession : null,
     }));
-  }, []);
+    if (selectedTargetRole && selectedTargetRole !== state.selectedTargetRole) showToast(`Target role locked: ${selectedTargetRole}`);
+  }, [showToast, state.selectedTargetRole]);
 
   const setLearningRoadmap = useCallback((learningRoadmap: LearningRoadmap | null) => {
     setState((current) => ({
@@ -348,6 +352,7 @@ export function CareerProvider({ children }: { children: ReactNode }) {
           title: taskTitle,
           type: patch.taskType,
           estimatedHours: patch.estimatedHours,
+          resources: fallbackTaskResources(targetRole, patch.newTaskTitle),
           suggestedResource: patch.suggestedResource,
           completed: false,
         };

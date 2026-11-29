@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useCareerContext } from "@/context/CareerContext";
+import { CommandPalette } from "@/components/CommandPalette";
 
 type WorkflowItem = { href: string; label: string; icon: LucideIcon; done: boolean; flagship?: boolean };
 type AIStatus = "checking" | "ready" | "offline";
@@ -142,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[64px] max-w-[1500px] items-center justify-between gap-4 px-4 sm:px-7 xl:px-10">
           <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label={mobileOpen ? "Close navigation" : "Open navigation"} onClick={() => setMobileOpen((open) => !open)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden">{mobileOpen ? <X size={18} /> : <Menu size={18} />}</button><div className="truncate text-[13px] font-semibold text-slate-900">{currentStepTitle}</div></div>
-          <div className="flex shrink-0 items-center gap-3">{selectedTargetRole && <span className="max-w-[45vw] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-600">{selectedTargetRole}</span>}<span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-500" title={aiLabel} aria-label={aiLabel}><span className={`h-2 w-2 rounded-full ${aiColor}`} />{aiLabel}</span></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><CommandPalette />{selectedTargetRole && <span className="hidden max-w-[32vw] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-600 sm:inline-block">{selectedTargetRole}</span>}<span className="hidden items-center gap-1.5 text-[10px] font-medium text-slate-500 sm:inline-flex" title={aiLabel} aria-label={aiLabel}><span className={`h-2 w-2 rounded-full ${aiColor}`} />{aiLabel}</span></div>
         </div>
         {mobileOpen && <nav aria-label="Mobile career workflow" className="max-h-[70vh] space-y-4 overflow-y-auto border-t border-slate-100 bg-white p-4 lg:hidden">{stages.map((stage) => <div key={stage.heading}><div className="mb-1.5 px-2 text-[9px] font-bold tracking-[0.14em] text-slate-400">{stage.heading}</div><div className="grid grid-cols-2 gap-1">{stage.items.map(({ href, label, icon: Icon, done, flagship }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[10px] font-medium ${pathname === href ? "bg-indigo-50 text-indigo-800" : "text-slate-600 hover:bg-slate-50"}`}><Icon size={14} />{label}{flagship && <span className="ml-auto rounded-full bg-indigo-50 px-1.5 py-0.5 text-[7px] font-bold uppercase text-indigo-700">Flagship</span>}{done && <Check size={12} className="ml-auto shrink-0 text-emerald-600" />}</Link>)}</div></div>)}</nav>}
       </header>

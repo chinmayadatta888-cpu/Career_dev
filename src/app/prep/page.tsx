@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Check, CheckCircle2, Circle, ClipboardCheck, Copy, LoaderCircle, MessageSquareText, RefreshCw, Sparkles, Target, TriangleAlert } from "lucide-react";
 import { ProfileRequired } from "@/components/ProfileRequired";
 import { useCareerContext } from "@/context/CareerContext";
+import { useToast } from "@/context/ToastContext";
 import type { AnswerEvaluation, InterviewQuestion, PrepPackage } from "@/types/career";
 
 type PrepTab = "practice" | "topics" | "readiness";
@@ -15,12 +16,13 @@ const tabs: { id: PrepTab; label: string }[] = [
 ];
 
 const categoryStyle: Record<InterviewQuestion["category"], string> = {
-  Technical: "bg-indigo-50 text-indigo-700",
-  Scenario: "bg-amber-50 text-amber-800",
-  Behavioural: "bg-emerald-50 text-emerald-800",
+  Technical: "border border-slate-200/70 bg-slate-100 text-slate-700",
+  Scenario: "border border-slate-200/70 bg-slate-100 text-slate-700",
+  Behavioural: "border border-slate-200/70 bg-slate-100 text-slate-700",
 };
 
 export default function PrepPage() {
+  const { showToast } = useToast();
   const {
     profile,
     hydrated,
@@ -105,6 +107,7 @@ export default function PrepPage() {
       await navigator.clipboard.writeText(refinedAnswer);
       setCopiedAnswer(true);
       window.setTimeout(() => setCopiedAnswer(false), 1600);
+      showToast("Refined answer copied");
     } catch { setError("Clipboard access is unavailable. Select the refined answer and copy it manually."); }
   };
 

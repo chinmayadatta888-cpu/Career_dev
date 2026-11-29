@@ -91,6 +91,42 @@ export function fallbackSkillGapData(targetRole: string, profile: StudentProfile
   };
 }
 
+export function safeResourceSearchUrl(platform: string, title: string, taskTitle: string) {
+  const query = encodeURIComponent(`${platform} ${title} ${taskTitle} official course`);
+  return `https://www.google.com/search?q=${query}`;
+}
+
+export function fallbackTaskResources(targetRole: string, taskTitle: string) {
+  const role = targetRole.toLowerCase();
+  const freePlatforms = /data|analyst|machine learning|ml|ai/.test(role)
+    ? [{ title: "Kaggle Learn: Practical Micro-courses", platform: "Kaggle Learn" }, { title: "Google Machine Learning Crash Course", platform: "Google Developers" }]
+    : /front.?end|web|react|ui/.test(role)
+      ? [{ title: "MDN Web Docs: Learn Web Development", platform: "MDN" }, { title: "The Odin Project: Foundations", platform: "The Odin Project" }]
+      : /back.?end|api|full.?stack/.test(role)
+        ? [{ title: "Full Stack Open", platform: "University of Helsinki" }, { title: "freeCodeCamp Curriculum", platform: "freeCodeCamp" }]
+        : [{ title: "CS50: Introduction to Computer Science", platform: "Harvard CS50" }, { title: "freeCodeCamp Curriculum", platform: "freeCodeCamp" }];
+  const paidPlatforms = /data|analyst|machine learning|ml|ai/.test(role)
+    ? [{ title: "Machine Learning Specialization", platform: "Coursera / DeepLearning.AI" }, { title: "Python and Data Science Courses", platform: "DataCamp" }]
+    : /front.?end|web|react|ui/.test(role)
+      ? [{ title: "Frontend Development Courses", platform: "Frontend Masters" }, { title: "Role-focused Web Development Course", platform: "Udemy" }]
+      : /system|cloud|devops|platform/.test(role)
+        ? [{ title: "System Design Learning Paths", platform: "Educative" }, { title: "System Design Courses", platform: "ByteByteGo" }]
+        : [{ title: `${targetRole} Learning Path`, platform: "Coursera" }, { title: `${targetRole} Practical Course`, platform: "Udemy" }];
+  return {
+    free: freePlatforms.map((resource) => ({
+      ...resource,
+      note: `Free learning material to support ${taskTitle.toLowerCase()}.`,
+      searchUrl: safeResourceSearchUrl(resource.platform, resource.title, taskTitle),
+    })),
+    paid: paidPlatforms.map((resource) => ({
+      ...resource,
+      priceHint: "Paid option; check the platform for current pricing.",
+      note: `Structured instruction and exercises for ${taskTitle.toLowerCase()}.`,
+      searchUrl: safeResourceSearchUrl(resource.platform, resource.title, taskTitle),
+    })),
+  };
+}
+
 export function fallbackRoadmapData(targetRole: string, gaps: string[]) {
   const focus = gaps.length ? gaps : roleSkills(targetRole);
   const phaseNames = ["Strengthen foundations", "Practise core workflows", "Build portfolio evidence", "Review and prepare"];
@@ -102,9 +138,9 @@ export function fallbackRoadmapData(targetRole: string, gaps: string[]) {
       milestone: ["Explain the core concepts", "Complete focused exercises", "Publish a tested role-relevant project", "Present decisions and lessons clearly"][index],
       skillsTargeted: [focus[index % focus.length]],
       tasks: [
-        { title: `Study ${focus[index % focus.length]} for ${targetRole}`, type: "Learn", estimatedHours: 2, suggestedResource: `Official documentation and a focused search for ${focus[index % focus.length]}` },
-        { title: `Practise ${focus[index % focus.length]} with a small exercise`, type: "Practice", estimatedHours: 2, suggestedResource: `Hands-on ${targetRole} exercise for ${focus[index % focus.length]}` },
-        { title: index === 2 ? `Build a tested ${targetRole} portfolio feature` : `Write a short note on ${focus[index % focus.length]} trade-offs`, type: index === 2 ? "Build" : "Review", estimatedHours: 2, suggestedResource: "A small example project with tests and a clear README" },
+        { title: `Study ${focus[index % focus.length]} for ${targetRole}`, type: "Learn", estimatedHours: 2, resources: fallbackTaskResources(targetRole, `Study ${focus[index % focus.length]} for ${targetRole}`) },
+        { title: `Practise ${focus[index % focus.length]} with a small exercise`, type: "Practice", estimatedHours: 2, resources: fallbackTaskResources(targetRole, `Practise ${focus[index % focus.length]} with a small exercise`) },
+        { title: index === 2 ? `Build a tested ${targetRole} portfolio feature` : `Write a short note on ${focus[index % focus.length]} trade-offs`, type: index === 2 ? "Build" : "Review", estimatedHours: 2, resources: fallbackTaskResources(targetRole, index === 2 ? `Build a tested ${targetRole} portfolio feature` : `Write a short note on ${focus[index % focus.length]} trade-offs`) },
       ],
     })),
   };

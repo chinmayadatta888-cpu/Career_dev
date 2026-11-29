@@ -89,10 +89,10 @@ function MetricCard({ title, value, detail, icon, tone }: { title: string; value
 
 function ActivityRow({ item }: { item: ActivityLogItem }) {
   const categoryStyle: Record<ActivityLogItem["category"], string> = {
-    Assessment: "bg-indigo-50 text-indigo-700",
-    Roadmap: "bg-slate-100 text-slate-600",
+    Assessment: "bg-slate-100 text-slate-700",
+    Roadmap: "bg-slate-100 text-slate-700",
     Milestone: "bg-emerald-50 text-emerald-700",
-    Skill: "bg-amber-50 text-amber-800",
+    Skill: "bg-slate-100 text-slate-700",
   };
   return <div className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-slate-50"><span className={`shrink-0 rounded-md px-2 py-1 text-[8px] font-bold uppercase tracking-wider ${categoryStyle[item.category]}`}>{item.category}</span><span className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-700">{item.label}</span><time dateTime={item.timestamp} className="shrink-0 text-[9px] text-slate-400">{new Date(item.timestamp).toLocaleDateString()}</time></div>;
 }

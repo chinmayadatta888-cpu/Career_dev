@@ -1,10 +1,45 @@
 import { NextResponse } from "next/server";
 import { asRecord, enumValue, firstDefined, numberValue, stringArray, textValue } from "@/lib/normalize";
 import { generateJson, geminiErrorPayload, isGeminiFallbackError } from "@/lib/gemini";
-import { fallbackRoadmapData } from "@/lib/fallbackData";
+import { fallbackRoadmapData, fallbackTaskResources, safeResourceSearchUrl } from "@/lib/fallbackData";
 import type { LearningRoadmap, RoadmapPhase, RoadmapTask, SkillAssessmentResult, SkillGapReport, StudentProfile } from "@/types/career";
 
-const roadmapInstruction = `You are a realistic career-learning planner. Return a JSON object with overview and exactly four phases. Each phase has id, timelineLabel, learningFocus, milestone, skillsTargeted (string array), and tasks (3-4 tasks). Every task has id, title, type (Learn, Practice, Build, or Review), estimatedHours (number), suggestedResource (a concrete topic, official documentation title, or search phrase; never a URL), and completed:false. Spread the full requested timeline across all four phases in order. Fit total task hours in each phase within weeklyHours multiplied by that phase's week count. Prioritize the supplied missing skills and assessment weaknesses. Avoid reteaching skills the student already demonstrates. Keep work achievable for the supplied weekly hours and experience. Use actionable tasks and clear milestones. Return only valid JSON with no markdown.`;
+const roadmapInstruction = `You are a realistic career-learning planner. Return a JSON object with overview and exactly four phases. Each phase has id, timelineLabel, learningFocus, milestone, skillsTargeted (string array), and tasks (3-4 tasks). Every task has id, title, type (Learn, Practice, Build, or Review), estimatedHours (number), completed:false, and resources with both free and paid arrays. Include 1-2 high-signal free resources and 1-2 paid alternatives per task. Each free resource has title, platform, note, searchUrl. Each paid resource has title, platform, priceHint, note, searchUrl. Prefer recognized options relevant to the role: Kaggle Learn, Google ML Crash Course, Hugging Face Courses, fast.ai, NPTEL/SWAYAM, MDN, The Odin Project, Full Stack Open, Harvard CS50, freeCodeCamp; paid options can include Coursera/DeepLearning.AI, NPTEL proctored exam (about ₹1,000–1,500; tell the user to verify current fees), DataCamp, Frontend Masters, Udemy, ByteByteGo, or Educative. Never invent a brittle course deep link: use a clean official platform root or a Google search URL. Keep resource notes brief and do not promise current prices. Spread the full requested timeline across all four phases in order. Fit total task hours in each phase within weeklyHours multiplied by that phase's week count. Prioritize the supplied missing skills and assessment weaknesses. Avoid reteaching skills the student already demonstrates. Keep work achievable for the supplied weekly hours and experience. Use actionable tasks and clear milestones. Return only valid JSON with no markdown.`;
+
+function normalizeTaskResources(value: unknown, targetRole: string, taskTitle: string) {
+  const source = asRecord(value);
+  const defaults = fallbackTaskResources(targetRole, taskTitle);
+  const freeInput = Array.isArray(firstDefined(source, ["free", "freeResources"]))
+    ? (firstDefined(source, ["free", "freeResources"]) as unknown[]).slice(0, 2)
+    : defaults.free;
+  const paidInput = Array.isArray(firstDefined(source, ["paid", "paidResources"]))
+    ? (firstDefined(source, ["paid", "paidResources"]) as unknown[]).slice(0, 2)
+    : defaults.paid;
+  const free: RoadmapTask["resources"]["free"] = (freeInput.length ? freeInput : defaults.free).map((row, index) => {
+    const item = asRecord(row);
+    const fallback = defaults.free[index] ?? defaults.free[0];
+    const title = textValue(firstDefined(item, ["title", "name", "resource"]), fallback.title);
+    const platform = textValue(firstDefined(item, ["platform", "provider", "site"]), fallback.platform);
+    return { title, platform, note: textValue(firstDefined(item, ["note", "description", "why"]), fallback.note), searchUrl: safeResourceSearchUrl(platform, title, taskTitle) };
+  });
+  const paid: RoadmapTask["resources"]["paid"] = (paidInput.length ? paidInput : defaults.paid).map((row, index) => {
+    const item = asRecord(row);
+    const fallback = defaults.paid[index] ?? defaults.paid[0];
+    const title = textValue(firstDefined(item, ["title", "name", "resource"]), fallback.title);
+    const platform = textValue(firstDefined(item, ["platform", "provider", "site"]), fallback.platform);
+    return {
+      title,
+      platform,
+      priceHint: textValue(firstDefined(item, ["priceHint", "price", "cost"]), fallback.priceHint),
+      note: textValue(firstDefined(item, ["note", "description", "why"]), fallback.note),
+      searchUrl: safeResourceSearchUrl(platform, title, taskTitle),
+    };
+  });
+  return {
+    free,
+    paid,
+  };
+}
 
 function phaseWeekRanges(totalWeeks: number) {
   const base = Math.floor(totalWeeks / 4);
@@ -44,6 +79,7 @@ function normalizeRoadmap(value: unknown, targetRole: string, weeklyHours: numbe
         title,
         type: enumValue(firstDefined(task, ["type", "kind", "category"]), ["Learn", "Practice", "Build", "Review"] as const, "Practice"),
         estimatedHours: numberValue(firstDefined(task, ["estimatedHours", "hours", "time"]), 2, 0.5, 120),
+        resources: normalizeTaskResources(firstDefined(task, ["resources", "learningResources"]), targetRole, title),
         suggestedResource: /https?:\/\/|www\./i.test(resource) ? `Official documentation or a focused search for ${title}` : resource,
         completed: false,
       };
@@ -60,7 +96,7 @@ function normalizeRoadmap(value: unknown, targetRole: string, weeklyHours: numbe
       let fallbackSuffix = 1;
       while (usedTaskIds.has(fallbackId)) fallbackId = `phase-${index + 1}-fallback-${taskIndex + 1}-${fallbackSuffix++}`;
       usedTaskIds.add(fallbackId);
-      tasks.push({ id: fallbackId, title: defaultTitles[taskIndex], type: taskIndex === 2 ? "Build" : "Practice", estimatedHours: 2, suggestedResource: `Official documentation and a focused search for ${defaultTitles[taskIndex]}`, completed: false });
+      tasks.push({ id: fallbackId, title: defaultTitles[taskIndex], type: taskIndex === 2 ? "Build" : "Practice", estimatedHours: 2, resources: fallbackTaskResources(targetRole, defaultTitles[taskIndex]), suggestedResource: `Official documentation and a focused search for ${defaultTitles[taskIndex]}`, completed: false });
     }
     const skillsTargeted = stringArray(firstDefined(row, ["skillsTargeted", "skills", "focusSkills", "topics"]), 10);
     const timeline = ranges[index];

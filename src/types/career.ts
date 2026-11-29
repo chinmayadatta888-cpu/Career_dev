@@ -112,7 +112,11 @@ export interface RoadmapTask {
   title: string;
   type: "Learn" | "Practice" | "Build" | "Review";
   estimatedHours: number;
-  suggestedResource: string;
+  resources: {
+    free: { title: string; platform: string; note: string; searchUrl: string }[];
+    paid: { title: string; platform: string; priceHint: string; note: string; searchUrl: string }[];
+  };
+  suggestedResource?: string;
   completed: boolean;
   completedAt?: string;
 }
