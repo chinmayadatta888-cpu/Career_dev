@@ -8,7 +8,6 @@ import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   Compass,
-  FlaskConical,
   GraduationCap,
   Lightbulb,
   ListChecks,
@@ -75,10 +74,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>;
           })}
         </nav>
-        <div className="mt-7 border-t border-slate-100 pt-5">
-          <div className="flex items-center gap-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400"><FlaskConical size={13} /> Labs / Extras</div>
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5"><span className="text-[12px] font-medium text-slate-500">More tools coming</span><span className="rounded-md bg-white px-1.5 py-1 text-[9px] font-bold text-slate-400 shadow-sm">SOON</span></div>
-        </div>
         <div className="mt-auto rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
           <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white text-indigo-600"><Lightbulb size={16} /></div>
           <div className="text-[12px] font-semibold text-slate-800">A little progress adds up.</div>

@@ -13,8 +13,9 @@ import type {
   CareerPathRecommendation,
   AssessmentQuestion,
   ActivityLogItem,
+  AnswerEvaluation,
   LearningRoadmap,
-  PrepResource,
+  PrepPackage,
   ProgressState,
   ProjectRecommendation,
   RoadmapPhase,
@@ -47,7 +48,9 @@ interface PersistedCareerState {
   skillGapReport: SkillGapReport | null;
   learningRoadmap: LearningRoadmap | null;
   projectRecommendations: ProjectRecommendation[];
-  prepResources: PrepResource[];
+  prepPackage: PrepPackage | null;
+  answerEvaluations: Record<string, AnswerEvaluation>;
+  prepAnswers: Record<string, string>;
   progress: ProgressState;
 }
 
@@ -63,7 +66,11 @@ interface CareerContextValue extends PersistedCareerState {
   toggleRoadmapTask: (phaseId: string, taskId: string) => void;
   markSkillAcquired: (skill: string) => void;
   setProjectRecommendations: (projects: ProjectRecommendation[]) => void;
-  setPrepResources: (resources: PrepResource[]) => void;
+  updateProjectStatus: (projectId: string, status: ProjectRecommendation["status"]) => void;
+  setPrepPackage: (prepPackage: PrepPackage | null) => void;
+  togglePrepChecklistItem: (itemId: string) => void;
+  setAnswerEvaluation: (questionId: string, evaluation: AnswerEvaluation) => void;
+  setPrepAnswer: (questionId: string, answer: string) => void;
   setProgress: (progress: ProgressState) => void;
   loadDemoProfile: () => void;
   resetAll: () => void;
@@ -78,7 +85,9 @@ const initialState = (): PersistedCareerState => ({
   skillGapReport: null,
   learningRoadmap: null,
   projectRecommendations: [],
-  prepResources: [],
+  prepPackage: null,
+  answerEvaluations: {},
+  prepAnswers: {},
   progress: { activityLog: [] },
 });
 
@@ -141,6 +150,10 @@ export function CareerProvider({ children }: { children: ReactNode }) {
         assessmentResult: baselineChanged ? null : current.assessmentResult,
         assessmentQuestions: baselineChanged ? [] : current.assessmentQuestions,
         skillGapReport: baselineChanged ? null : current.skillGapReport,
+        projectRecommendations: baselineChanged ? [] : current.projectRecommendations,
+        prepPackage: baselineChanged ? null : current.prepPackage,
+        answerEvaluations: baselineChanged ? {} : current.answerEvaluations,
+        prepAnswers: baselineChanged ? {} : current.prepAnswers,
       };
     });
   }, []);
@@ -156,6 +169,10 @@ export function CareerProvider({ children }: { children: ReactNode }) {
       assessmentQuestions: current.selectedTargetRole === selectedTargetRole ? current.assessmentQuestions : [],
       skillGapReport: current.selectedTargetRole === selectedTargetRole ? current.skillGapReport : null,
       learningRoadmap: current.selectedTargetRole === selectedTargetRole ? current.learningRoadmap : null,
+      projectRecommendations: current.selectedTargetRole === selectedTargetRole ? current.projectRecommendations : [],
+      prepPackage: current.selectedTargetRole === selectedTargetRole ? current.prepPackage : null,
+      answerEvaluations: current.selectedTargetRole === selectedTargetRole ? current.answerEvaluations : {},
+      prepAnswers: current.selectedTargetRole === selectedTargetRole ? current.prepAnswers : {},
     }));
   }, []);
 
@@ -214,6 +231,59 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const updateProjectStatus = useCallback((projectId: string, status: ProjectRecommendation["status"]) => {
+    setState((current) => {
+      const project = current.projectRecommendations.find((item) => item.id === projectId);
+      if (!project || project.status === status) return current;
+      const logItem = status === "In Progress"
+        ? createActivity(`Started project: ${project.title}`, "Milestone")
+        : status === "Completed"
+          ? createActivity(`Completed project: ${project.title}`, "Milestone")
+          : null;
+      return {
+        ...current,
+        projectRecommendations: current.projectRecommendations.map((item) => item.id === projectId ? { ...item, status } : item),
+        progress: logItem ? appendActivity(current.progress, logItem) : current.progress,
+      };
+    });
+  }, []);
+
+  const setPrepPackage = useCallback((prepPackage: PrepPackage | null) => {
+    setState((current) => {
+      if (!prepPackage) return { ...current, prepPackage: null, answerEvaluations: {}, prepAnswers: {} };
+      const previousChecks = current.prepPackage?.targetRole.toLowerCase() === prepPackage.targetRole.toLowerCase()
+        ? new Map(current.prepPackage.readinessChecklist.map((item) => [item.label, item.checked]))
+        : new Map<string, boolean>();
+      return {
+        ...current,
+        prepPackage: {
+          ...prepPackage,
+          readinessChecklist: prepPackage.readinessChecklist.map((item) => ({ ...item, checked: previousChecks.get(item.label) ?? item.checked })),
+        },
+        answerEvaluations: {},
+        prepAnswers: {},
+      };
+    });
+  }, []);
+
+  const togglePrepChecklistItem = useCallback((itemId: string) => {
+    setState((current) => !current.prepPackage ? current : ({
+      ...current,
+      prepPackage: {
+        ...current.prepPackage,
+        readinessChecklist: current.prepPackage.readinessChecklist.map((item) => item.id === itemId ? { ...item, checked: !item.checked } : item),
+      },
+    }));
+  }, []);
+
+  const setAnswerEvaluation = useCallback((questionId: string, evaluation: AnswerEvaluation) => {
+    setState((current) => ({ ...current, answerEvaluations: { ...current.answerEvaluations, [questionId]: evaluation } }));
+  }, []);
+
+  const setPrepAnswer = useCallback((questionId: string, answer: string) => {
+    setState((current) => ({ ...current, prepAnswers: { ...current.prepAnswers, [questionId]: answer } }));
+  }, []);
+
   const loadDemoProfile = useCallback(() => {
     const profile: StudentProfile = {
       name: "Aarav Sharma",
@@ -249,12 +319,19 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     setLearningRoadmap,
     toggleRoadmapTask,
     markSkillAcquired,
-    setProjectRecommendations: (projectRecommendations) => setState((current) => ({ ...current, projectRecommendations })),
-    setPrepResources: (prepResources) => setState((current) => ({ ...current, prepResources })),
+    setProjectRecommendations: (projectRecommendations) => setState((current) => {
+      const statuses = new Map(current.projectRecommendations.map((project) => [project.title.toLowerCase(), project.status]));
+      return { ...current, projectRecommendations: projectRecommendations.map((project) => ({ ...project, status: statuses.get(project.title.toLowerCase()) ?? "Not Started" })) };
+    }),
+    updateProjectStatus,
+    setPrepPackage,
+    togglePrepChecklistItem,
+    setAnswerEvaluation,
+    setPrepAnswer,
     setProgress: (progress) => setState((current) => ({ ...current, progress })),
     loadDemoProfile,
     resetAll,
-  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, loadDemoProfile, resetAll]);
+  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, loadDemoProfile, resetAll]);
 
   return <CareerContext.Provider value={value}>{children}</CareerContext.Provider>;
 }

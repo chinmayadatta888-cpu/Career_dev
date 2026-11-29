@@ -2,14 +2,14 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { Activity, ArrowRight, BarChart3, BookOpenCheck, Check, CheckCircle2, Clock3, Flag, GraduationCap, ListChecks, Target, UserRound } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpenCheck, BriefcaseBusiness, Check, CheckCircle2, Clock3, Flag, GraduationCap, ListChecks, Target, UserRound } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ProfileRequired } from "@/components/ProfileRequired";
 import { useCareerContext } from "@/context/CareerContext";
 import type { ActivityLogItem } from "@/types/career";
 
 export default function ProgressPage() {
-  const { profile, selectedTargetRole, assessmentResult, skillGapReport, learningRoadmap, progress } = useCareerContext();
+  const { profile, selectedTargetRole, assessmentResult, skillGapReport, learningRoadmap, projectRecommendations, progress } = useCareerContext();
   const roadmap = learningRoadmap?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? learningRoadmap : null;
   const matchingAssessment = assessmentResult?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? assessmentResult : null;
   const matchingGap = skillGapReport?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? skillGapReport : null;
@@ -22,6 +22,8 @@ export default function ProgressPage() {
   const phaseCount = roadmap?.phases.length ?? 0;
   const baselineReadiness = matchingGap?.readinessScore ?? matchingAssessment?.overallScore ?? 0;
   const careerReadiness = Math.min(100, Math.round((baselineReadiness + completionPercent) / 2));
+  const projectsInProgress = projectRecommendations.filter((project) => project.status === "In Progress").length;
+  const projectsCompleted = projectRecommendations.filter((project) => project.status === "Completed").length;
 
   const phaseChartData = useMemo(() => (roadmap?.phases ?? []).map((phase, index) => ({
     phase: `Phase ${index + 1}`,
@@ -63,6 +65,8 @@ export default function ProgressPage() {
     <div className="flex flex-wrap items-end justify-between gap-5"><div><div className="flex items-center gap-2 text-xs font-semibold text-indigo-600"><Activity size={15} /> PROGRESS TRACKER</div><h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[34px]">Your journey, at a glance</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">See what you’ve finished, where you’re growing, and what to do next.</p></div>{selectedTargetRole && <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-right shadow-sm"><div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Target role</div><div className="mt-0.5 max-w-[220px] truncate text-xs font-semibold text-slate-800">{selectedTargetRole}</div></div>}</div>
 
     <section className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><MetricCard title="Career readiness" value={`${careerReadiness}%`} detail={matchingGap ? `${baselineReadiness}% baseline · ${completionPercent}% roadmap` : matchingAssessment ? `${baselineReadiness}% assessment baseline` : "Complete an assessment to set a baseline"} icon={<Target size={17} />} tone="indigo" /><MetricCard title="Tasks completed" value={`${completed.length} / ${tasks.length}`} detail={tasks.length ? `${completionPercent}% of your roadmap` : "Generate a roadmap to begin"} icon={<CheckCircle2 size={17} />} tone="emerald" /><MetricCard title="Learning hours logged" value={`${completedHours}`} detail={`of ${totalHours} planned hours`} icon={<Clock3 size={17} />} tone="amber" /><MetricCard title="Milestones reached" value={`${completedPhases} / ${phaseCount}`} detail={phaseCount ? "Completed roadmap phases" : "No phases yet"} icon={<Flag size={17} />} tone="slate" /></section>
+
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"><div className="flex items-center gap-3"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><BriefcaseBusiness size={15} /></span><div className="text-xs font-semibold text-slate-700">Portfolio projects <span className="mx-1.5 text-slate-300">·</span><span className="text-indigo-700">{projectsInProgress} in progress</span><span className="mx-1.5 text-slate-300">·</span><span className="text-emerald-700">{projectsCompleted} completed</span></div></div><Link href="/projects" className="text-[10px] font-semibold text-indigo-700 hover:text-indigo-900">Review projects <ArrowRight size={12} className="ml-1 inline" /></Link></div>
 
     <section className="mt-5 grid gap-5 lg:grid-cols-[0.92fr_1.08fr]">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div><h2 className="text-sm font-semibold">Your journey checklist</h2><p className="mt-1 text-xs text-slate-400">A simple guide through each step of your career plan.</p></div><div className="mt-5 space-y-2">{checklist.map((item) => { const Icon = item.icon; return <div key={item.label} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${item.done ? "bg-emerald-50/60" : "bg-slate-50"}`}><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.done ? "bg-emerald-100 text-emerald-700" : "bg-white text-slate-400"}`}>{item.done ? <Check size={15} /> : <Icon size={15} />}</span><span className={`min-w-0 flex-1 text-xs font-medium ${item.done ? "text-slate-700" : "text-slate-600"}`}>{item.label}</span>{item.done ? <span className="text-[9px] font-semibold text-emerald-700">Done</span> : <Link href={item.href} className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-indigo-700 hover:text-indigo-900">Continue <ArrowRight size={11} /></Link>}</div>; })}</div></div>

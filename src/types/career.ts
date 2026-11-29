@@ -122,17 +122,40 @@ export interface ActivityLogItem {
 export interface ProjectRecommendation {
   id: string;
   title: string;
-  description: string;
-  skills: string[];
   difficulty: "Beginner" | "Intermediate" | "Advanced";
+  estimatedHours: number;
+  summary: string;
+  skillsApplied: string[];
+  gapsAddressed: string[];
+  architectureSteps: string[];
+  deliverables: string[];
+  resumeBullet: string;
+  status: "Not Started" | "In Progress" | "Completed";
 }
 
-export interface PrepResource {
+export interface InterviewQuestion {
   id: string;
-  title: string;
-  type: "Interview" | "Resume" | "Portfolio" | "Application";
-  url?: string;
-  completed: boolean;
+  category: "Technical" | "Scenario" | "Behavioural";
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+  question: string;
+  whatInterviewersLookFor: string;
+  sampleStrongAnswer: string;
+}
+
+export interface AnswerEvaluation {
+  score: number;
+  strengths: string[];
+  improvements: string[];
+  refinedAnswer: string;
+}
+
+export interface PrepPackage {
+  targetRole: string;
+  generatedAt: string;
+  questions: InterviewQuestion[];
+  studyTopics: { topic: string; priority: "High" | "Medium"; focus: string }[];
+  resumeTips: string[];
+  readinessChecklist: { id: string; label: string; checked: boolean }[];
 }
 
 export interface ProgressState {

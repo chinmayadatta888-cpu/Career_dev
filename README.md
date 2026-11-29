@@ -1,37 +1,64 @@
 # CareerCompass
 
-An AI-powered career development workspace for college students and recent graduates. CareerCompass helps students explore technology career paths and build a plan around their skills, interests, and available time.
+CareerCompass is an AI-powered career development workspace for college students and recent graduates. It turns a student's skills, interests, target role, and available time into a practical path from career exploration to interview preparation.
 
-## Getting started
+## Working demo video
 
-Requirements: Node.js 20.9+.
+[Add Google Drive Link to Working Demo Video Here]
+
+## Core features
+
+- **Onboarding & profile:** Capture education, experience, skills, interests, goals, weekly hours, and target timeline. Profile data is stored in browser `localStorage`; no account is required.
+- **Discover careers:** Generate personalized technology career paths with match scores, India salary ranges, demand, and skill comparisons.
+- **Skill assessment:** Take a six-question role-focused diagnostic with deterministic multiple-choice scoring and AI feedback on a practical scenario.
+- **Skill gap analysis:** Compare current and target proficiency, rank missing skills, and estimate learning effort.
+- **AI learning roadmap:** Generate a four-phase plan with weekly time bounds, milestones, and checkable learning and build tasks.
+- **Practical projects:** Explore portfolio-ready project plans with build blueprints, deliverables, status tracking, and resume bullet previews.
+- **Progress tracker:** Track readiness, tasks, learning hours, milestones, project status, skill growth, journey steps, and recent activity.
+- **Opportunity prep:** Practise role-specific interview questions with AI feedback, review study topics, and complete a resume and application checklist.
+
+## Tech stack
+
+- Next.js App Router and React
+- TypeScript
+- Tailwind CSS
+- Recharts for progress and skill visualizations
+- Lucide React for icons
+- Browser `localStorage` through `CareerContext` (`career_companion_v1`)
+- Google Gemini API through `@google/genai`, called only from server-side API routes
+
+### AI tools, APIs, and models
+
+The active model configuration uses **`gemini-3.8-flash`** with **`gemini-3.5-flash-lite`** as a server-side fallback when the primary model is temporarily unavailable. **`gemini-2.5-flash`** was the original requested model, but this project's API key returned a 404 for it, so it is not used by the running app.
+
+Add your own Gemini API key to `.env.local`; the key is never sent to the browser.
+
+## Local setup
 
 ```bash
+git clone https://github.com/chinmayadatta888-cpu/Career_dev.git
+cd Career_dev
 npm install
 ```
 
-Copy `.env.local.example` to `.env.local` and add a Gemini API key to enable personalized career recommendations:
+Copy `.env.local.example` to `.env.local` and set your key:
 
 ```text
 GEMINI_API_KEY=your_api_key_here
 ```
 
-Then start the development server:
+Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Use **Load demo profile** to explore without entering your own details. Sample career paths are available even before an API key is configured.
+Open [http://localhost:3000](http://localhost:3000). Select **Load demo profile** to explore the experience quickly. Career path samples are available even before a Gemini key is configured.
 
-## What's included
+Run the production checks with:
 
-- Student profile and career preferences stored in browser `localStorage` under `career_companion_v1`.
-- Four tailored career recommendations served through a server-side Gemini API route.
-- Offline sample paths for exploring the discovery experience without an API key.
-- Role-specific AI skill assessment and skill gap analysis.
-- A four-phase roadmap with task completion, earned-skill tracking, and a recent activity log.
-- A live progress dashboard for readiness, completed work, learning hours, milestones, skill growth, and journey steps.
-- Responsive app shell and placeholder workspaces for projects and opportunity preparation.
-
-Run a production build with `npm run build`.
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
