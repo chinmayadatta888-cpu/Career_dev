@@ -158,6 +158,80 @@ export interface PrepPackage {
   readinessChecklist: { id: string; label: string; checked: boolean }[];
 }
 
+export type ReviewerRole = "Recruiter" | "Staff Engineer" | "Bar Raiser";
+
+export type VoteDecision = "Strong No Hire" | "Leaning No" | "Leaning Hire" | "Hire";
+
+export interface DebateTurn {
+  turn: number;
+  speaker: ReviewerRole;
+  stance: string;
+  message: string;
+}
+
+export interface ReviewerVote {
+  reviewer: ReviewerRole;
+  vote: VoteDecision;
+  hasVetoPower: boolean;
+  oneLineReason: string;
+}
+
+export interface RoadmapPatch {
+  phaseIndex: number;
+  replaceTaskTitle?: string;
+  newTaskTitle: string;
+  taskType: "Practice" | "Build" | "Review";
+  estimatedHours: number;
+  suggestedResource: string;
+}
+
+export interface CommitteeVeto {
+  id: string;
+  raisedBy: ReviewerRole;
+  title: string;
+  pastTenseReason: string;
+  severity: "Veto" | "Major Risk";
+  skillToProve: string;
+  status: "Active" | "Overturned";
+  verifiedProof?: string;
+}
+
+export type CommitteeVerdict = "NO HIRE" | "VERDICT FLIPPED: HIRE";
+
+export interface HiringCommitteeSession {
+  targetRole: string;
+  simulatedDateLabel: string;
+  finalVerdict: CommitteeVerdict;
+  primaryKillReason: string;
+  votes: ReviewerVote[];
+  debate: DebateTurn[];
+  vetoes: CommitteeVeto[];
+  roadmapPatches: RoadmapPatch[];
+  roadmapPatched: boolean;
+}
+
+export interface BrokenCodeChallenge {
+  vetoId: string;
+  language: string;
+  title: string;
+  context: string;
+  codeLines: string[];
+  buggyLineNumbers: number[];
+  canonicalFixSummary: string;
+  rootCauseRubric: string;
+}
+
+export interface VetoChallengeEvaluation {
+  passed: boolean;
+  score: number;
+  feedback: string;
+  canonicalFixSummary: string;
+  verifiedProof: string;
+  updatedVotes: ReviewerVote[];
+  finalVerdict: CommitteeVerdict;
+  committeeReaction: string;
+}
+
 export interface ProgressState {
   activityLog: ActivityLogItem[];
 }

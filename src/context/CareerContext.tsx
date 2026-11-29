@@ -14,10 +14,14 @@ import type {
   AssessmentQuestion,
   ActivityLogItem,
   AnswerEvaluation,
+  CommitteeVerdict,
+  HiringCommitteeSession,
   LearningRoadmap,
   PrepPackage,
   ProgressState,
   ProjectRecommendation,
+  ReviewerVote,
+  RoadmapPatch,
   RoadmapPhase,
   RoadmapTask,
   SkillAssessmentResult,
@@ -51,6 +55,7 @@ interface PersistedCareerState {
   prepPackage: PrepPackage | null;
   answerEvaluations: Record<string, AnswerEvaluation>;
   prepAnswers: Record<string, string>;
+  committeeSession: HiringCommitteeSession | null;
   progress: ProgressState;
 }
 
@@ -71,6 +76,9 @@ interface CareerContextValue extends PersistedCareerState {
   togglePrepChecklistItem: (itemId: string) => void;
   setAnswerEvaluation: (questionId: string, evaluation: AnswerEvaluation) => void;
   setPrepAnswer: (questionId: string, answer: string) => void;
+  setCommitteeSession: (session: HiringCommitteeSession | null) => void;
+  applyRoadmapPatches: (patches: RoadmapPatch[]) => void;
+  recordVetoChallengeResult: (vetoId: string, passed: boolean, verifiedProof: string, updatedVotes: ReviewerVote[], newVerdict: CommitteeVerdict) => void;
   setProgress: (progress: ProgressState) => void;
   loadDemoProfile: () => void;
   resetAll: () => void;
@@ -88,6 +96,7 @@ const initialState = (): PersistedCareerState => ({
   prepPackage: null,
   answerEvaluations: {},
   prepAnswers: {},
+  committeeSession: null,
   progress: { activityLog: [] },
 });
 
@@ -154,6 +163,7 @@ export function CareerProvider({ children }: { children: ReactNode }) {
         prepPackage: baselineChanged ? null : current.prepPackage,
         answerEvaluations: baselineChanged ? {} : current.answerEvaluations,
         prepAnswers: baselineChanged ? {} : current.prepAnswers,
+        committeeSession: baselineChanged ? null : current.committeeSession,
       };
     });
   }, []);
@@ -173,6 +183,7 @@ export function CareerProvider({ children }: { children: ReactNode }) {
       prepPackage: current.selectedTargetRole === selectedTargetRole ? current.prepPackage : null,
       answerEvaluations: current.selectedTargetRole === selectedTargetRole ? current.answerEvaluations : {},
       prepAnswers: current.selectedTargetRole === selectedTargetRole ? current.prepAnswers : {},
+      committeeSession: current.selectedTargetRole === selectedTargetRole ? current.committeeSession : null,
     }));
   }, []);
 
@@ -284,6 +295,77 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, prepAnswers: { ...current.prepAnswers, [questionId]: answer } }));
   }, []);
 
+  const setCommitteeSession = useCallback((committeeSession: HiringCommitteeSession | null) => {
+    setState((current) => ({ ...current, committeeSession }));
+  }, []);
+
+  const applyRoadmapPatches = useCallback((patches: RoadmapPatch[]) => {
+    if (!patches.length) return;
+    setState((current) => {
+      const targetRole = current.committeeSession?.targetRole || current.selectedTargetRole || "Your target role";
+      const baseRoadmap: LearningRoadmap = current.learningRoadmap ?? {
+        targetRole,
+        weeklyHours: current.profile.weeklyHours,
+        targetTimelineWeeks: current.profile.targetTimelineWeeks,
+        generatedAt: new Date().toISOString(),
+        overview: "A focused sprint built from your hiring committee's challengeable risks.",
+        phases: [{
+          id: `veto-sprint-${Date.now()}`,
+          timelineLabel: "Veto-Killer Sprint",
+          learningFocus: "Prove the skills that changed the hiring decision",
+          milestone: "Demonstrate verified, independent problem-solving on the active veto skills.",
+          skillsTargeted: [...new Set(patches.map((patch) => patch.newTaskTitle.split(/[:—-]/)[0].trim()).filter(Boolean))],
+          tasks: [],
+        }],
+      };
+      const phases: RoadmapPhase[] = baseRoadmap.phases.map((phase) => ({ ...phase, tasks: [...phase.tasks] }));
+      for (const patch of [...patches].reverse()) {
+        if (!phases.length) continue;
+        const phaseIndex = Math.max(0, Math.min(patch.phaseIndex, phases.length - 1));
+        const phase = phases[phaseIndex];
+        const replaceIndex = patch.replaceTaskTitle
+          ? phase.tasks.findIndex((task) => task.title.trim().toLowerCase() === patch.replaceTaskTitle?.trim().toLowerCase())
+          : -1;
+        const taskTitle = replaceIndex >= 0 ? patch.newTaskTitle : `[Veto-Killer] ${patch.newTaskTitle}`;
+        const newTask: RoadmapTask = {
+          id: replaceIndex >= 0 ? phase.tasks[replaceIndex].id : `veto-task-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          title: taskTitle,
+          type: patch.taskType,
+          estimatedHours: patch.estimatedHours,
+          suggestedResource: patch.suggestedResource,
+          completed: false,
+        };
+        const tasks = [...phase.tasks];
+        if (replaceIndex >= 0) tasks.splice(replaceIndex, 1, newTask);
+        else tasks.unshift(newTask);
+        phases[phaseIndex] = { ...phase, tasks };
+      }
+      return {
+        ...current,
+        learningRoadmap: { ...baseRoadmap, phases },
+        committeeSession: current.committeeSession ? { ...current.committeeSession, roadmapPatched: true } : null,
+        progress: appendActivity(current.progress, createActivity("Applied hiring committee veto-killer tasks to the roadmap", "Milestone")),
+      };
+    });
+  }, []);
+
+  const recordVetoChallengeResult = useCallback((vetoId: string, passed: boolean, verifiedProof: string, updatedVotes: ReviewerVote[], newVerdict: CommitteeVerdict) => {
+    setState((current) => {
+      if (!current.committeeSession) return current;
+      const veto = current.committeeSession.vetoes.find((item) => item.id === vetoId);
+      if (!veto) return current;
+      const vetoes = current.committeeSession.vetoes.map((item) => item.id !== vetoId ? item : passed
+        ? { ...item, status: "Overturned" as const, verifiedProof }
+        : item);
+      const actionLabel = passed ? `Overturned hiring committee veto: ${veto.title}` : `Attempted hiring committee challenge: ${veto.title}`;
+      return {
+        ...current,
+        committeeSession: { ...current.committeeSession, vetoes, votes: updatedVotes, finalVerdict: newVerdict },
+        progress: appendActivity(current.progress, createActivity(actionLabel, "Milestone")),
+      };
+    });
+  }, []);
+
   const loadDemoProfile = useCallback(() => {
     const profile: StudentProfile = {
       name: "Aarav Sharma",
@@ -328,10 +410,13 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     togglePrepChecklistItem,
     setAnswerEvaluation,
     setPrepAnswer,
+    setCommitteeSession,
+    applyRoadmapPatches,
+    recordVetoChallengeResult,
     setProgress: (progress) => setState((current) => ({ ...current, progress })),
     loadDemoProfile,
     resetAll,
-  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, loadDemoProfile, resetAll]);
+  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, setCommitteeSession, applyRoadmapPatches, recordVetoChallengeResult, loadDemoProfile, resetAll]);
 
   return <CareerContext.Provider value={value}>{children}</CareerContext.Provider>;
 }

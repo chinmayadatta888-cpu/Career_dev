@@ -9,6 +9,7 @@ import {
   ChartNoAxesCombined,
   Compass,
   GraduationCap,
+  Gavel,
   Lightbulb,
   ListChecks,
   Menu,
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/assessment", label: "Skill assessment", icon: ListChecks, step: "02" },
   { href: "/skill-gap", label: "Skill gap analysis", icon: ChartNoAxesCombined, step: "02" },
   { href: "/roadmap", label: "AI roadmap", icon: PanelTop, step: "03" },
+  { href: "/committee", label: "Hiring Committee", icon: Gavel, badge: "Pre-Mortem" },
   { href: "/projects", label: "Practical projects", icon: BriefcaseBusiness, step: "04" },
   { href: "/progress", label: "Progress tracker", icon: BookOpenCheck, step: "03" },
   { href: "/prep", label: "Opportunity prep", icon: GraduationCap, step: "04" },
@@ -67,10 +69,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Workspace</div>
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
-          {navItems.map(({ href, label, icon: Icon, step }) => {
+          {navItems.map(({ href, label, icon: Icon, step, badge }) => {
             const active = pathname === href || (href !== "/" && pathname.startsWith(href));
             return <Link key={href} href={href} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}>
-              <Icon size={17} strokeWidth={active ? 2.2 : 1.8} /><span className="flex-1">{label}</span>{step && <span className="text-[10px] font-semibold text-slate-400">{step}</span>}
+              <Icon size={17} strokeWidth={active ? 2.2 : 1.8} /><span className="flex-1">{label}</span>{badge && <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-rose-700">{badge}</span>}{step && <span className="text-[10px] font-semibold text-slate-400">{step}</span>}
             </Link>;
           })}
         </nav>
@@ -103,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-2 lg:hidden">
             <span className="shrink-0 text-[10px] font-semibold text-slate-400">ROLE</span><span className="min-w-0 truncate text-xs font-medium text-slate-700">{activeRole}</span>
           </div>
-          {mobileOpen && <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-1 border-t border-slate-100 bg-white p-3 sm:grid-cols-3">{navItems.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium ${pathname === href ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}><Icon size={15} />{label}</Link>)}</nav>}
+          {mobileOpen && <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-1 border-t border-slate-100 bg-white p-3 sm:grid-cols-3">{navItems.map(({ href, label, icon: Icon, badge }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setMobileOpen(false)} className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium ${pathname === href ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}><Icon size={15} />{label}{badge && <span className="ml-auto rounded-full bg-rose-50 px-1.5 py-0.5 text-[7px] font-bold uppercase text-rose-700">{badge}</span>}</Link>)}</nav>}
         </header>
         <main className="mx-auto min-h-[calc(100vh-68px)] max-w-[1500px] px-4 py-7 sm:px-7 sm:py-9 xl:px-10">{children}</main>
       </div>

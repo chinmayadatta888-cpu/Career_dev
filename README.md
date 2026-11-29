@@ -8,6 +8,7 @@ CareerCompass is an AI-powered career development workspace for college students
 
 ## Core features
 
+- **Closed-door hiring committee pre-mortem:** Simulate a six-month-ahead, three-persona hiring debrief with staged evidence-based debate, an official rejection autopsy, and three challengeable objections. Defend a veto in a two-minute no-hints broken-code exercise; a verified defense can flip the committee verdict, and one click turns the objections into roadmap tasks.
 - **Onboarding & profile:** Capture education, experience, skills, interests, goals, weekly hours, and target timeline. Profile data is stored in browser `localStorage`; no account is required.
 - **Discover careers:** Generate personalized technology career paths with match scores, India salary ranges, demand, and skill comparisons.
 - **Skill assessment:** Take a six-question role-focused diagnostic with deterministic multiple-choice scoring and AI feedback on a practical scenario.
@@ -29,7 +30,7 @@ CareerCompass is an AI-powered career development workspace for college students
 
 ### AI tools, APIs, and models
 
-The active model configuration uses **`gemini-3.8-flash`** with **`gemini-3.5-flash-lite`** as a server-side fallback when the primary model is temporarily unavailable. **`gemini-2.5-flash`** was the original requested model, but this project's API key returned a 404 for it, so it is not used by the running app.
+Gemini requests try **`gemini-2.5-flash`**, **`gemini-2.5-flash-lite`**, and **`gemini-2.0-flash`**, with retries and backoff for temporary 429/500/503/UNAVAILABLE failures. Since this project's key previously returned a 404 for `gemini-2.5-flash`, the app also retains the already-proven **`gemini-3.8-flash`** and **`gemini-3.5-flash-lite`** as compatibility fallbacks. The successful model depends on the API key's current access.
 
 Add your own Gemini API key to `.env.local`; the key is never sent to the browser.
 
