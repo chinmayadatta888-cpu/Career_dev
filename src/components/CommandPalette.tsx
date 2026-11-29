@@ -94,29 +94,29 @@ export function CommandPalette() {
   };
 
   return <>
-    <button type="button" onClick={() => setOpen(true)} aria-label="Search or jump to a page, Command K" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-[10px] font-medium text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 sm:px-3">
-      <Search size={13} /><span>Search / Jump</span><kbd className="ml-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[9px] text-slate-400">⌘K</kbd>
+    <button type="button" onClick={() => setOpen(true)} aria-label="Search or jump to a page, Command K" className="btn-secondary inline-flex h-9 items-center gap-2 rounded-lg border border-subtle bg-surface px-2.5 text-[10px] font-medium text-muted transition hover:border-strong hover:bg-subtle hover:text-primary sm:px-3">
+      <Search size={13} /><span>Search / Jump</span><kbd className="ml-1 rounded border border-subtle bg-subtle px-1.5 py-0.5 font-mono text-[9px] text-muted">⌘K</kbd>
     </button>
-    {open && <div className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/35 px-4 pt-[12vh] backdrop-blur-[2px] sm:pt-[16vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/20">
+    {open && <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/35 px-4 pt-[12vh] backdrop-blur-[2px] sm:pt-[16vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl shadow-black/20">
         <h2 id="command-palette-title" className="sr-only">Search or jump</h2>
-        <div className="flex items-center gap-3 border-b border-slate-100 px-4">
-          <Search size={17} className="shrink-0 text-slate-400" />
-          <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Jump to a page or action…" aria-label="Search pages and actions" role="combobox" aria-expanded="true" aria-controls="command-palette-options" aria-activedescendant={filteredItems[activeIndex] ? `command-${filteredItems[activeIndex].id}` : undefined} className="h-14 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" />
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close command palette" className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={15} /></button>
+        <div className="flex items-center gap-3 border-b border-subtle px-4">
+          <Search size={17} className="shrink-0 text-muted" />
+          <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Jump to a page or action…" aria-label="Search pages and actions" role="combobox" aria-expanded="true" aria-controls="command-palette-options" aria-activedescendant={filteredItems[activeIndex] ? `command-${filteredItems[activeIndex].id}` : undefined} className="h-14 min-w-0 flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-muted" />
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close command palette" className="rounded-md p-1.5 text-muted transition hover:bg-hover hover:text-secondary"><X size={15} /></button>
         </div>
         <div id="command-palette-options" role="listbox" className="max-h-[min(60vh,28rem)] overflow-y-auto p-2">
           {filteredItems.length ? filteredItems.map((item, index) => {
             const Icon = item.icon;
-            return <button key={item.id} id={`command-${item.id}`} type="button" role="option" aria-selected={index === activeIndex} onMouseEnter={() => setActiveIndex(index)} onClick={() => execute(item)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${index === activeIndex ? "bg-slate-100" : "hover:bg-slate-50"}`}>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm"><Icon size={15} /></span>
-              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800">{item.label}</span><span className="mt-0.5 block text-[10px] text-slate-400">{item.description}</span></span>
-              {item.href && <span className="text-[9px] font-medium text-slate-400">{item.href}</span>}
-              {index === activeIndex && <ArrowRight size={13} className="text-indigo-600" />}
+            return <button key={item.id} id={`command-${item.id}`} type="button" role="option" aria-selected={index === activeIndex} onMouseEnter={() => setActiveIndex(index)} onClick={() => execute(item)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${index === activeIndex ? "bg-hover" : "hover:bg-subtle"}`}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-muted shadow-sm"><Icon size={15} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-primary">{item.label}</span><span className="mt-0.5 block text-[10px] text-muted">{item.description}</span></span>
+              {item.href && <span className="text-[9px] font-medium text-muted">{item.href}</span>}
+              {index === activeIndex && <ArrowRight size={13} className="text-accent" />}
             </button>;
-          }) : <p className="px-3 py-8 text-center text-xs text-slate-500">No pages or actions match “{query}”.</p>}
+          }) : <p className="px-3 py-8 text-center text-xs text-muted">No pages or actions match “{query}”.</p>}
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2 text-[9px] text-slate-400"><span>Navigate with ↑ ↓, select with Enter</span><span>Esc to close</span></div>
+        <div className="flex items-center justify-between border-t border-subtle px-4 py-2 text-[9px] text-muted"><span>Navigate with ↑ ↓, select with Enter</span><span>Esc to close</span></div>
       </section>
     </div>}
   </>;

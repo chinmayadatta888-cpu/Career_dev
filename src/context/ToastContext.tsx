@@ -35,10 +35,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastContext.Provider value={value}>
     {children}
     <div className="pointer-events-none fixed bottom-4 right-4 z-[80] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite" aria-relevant="additions text">
-      {toasts.map((toast) => <div key={toast.id} role="status" className="pointer-events-auto flex animate-toast-in items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg">
-        {toast.tone === "success" ? <Check size={15} className="shrink-0 text-emerald-300" /> : <Info size={15} className="shrink-0 text-slate-300" />}
+      {toasts.map((toast) => <div key={toast.id} role="status" className="pointer-events-auto flex animate-toast-in items-center gap-2.5 rounded-xl bg-toast px-4 py-2.5 text-sm text-toast-fg shadow-lg">
+        {toast.tone === "success" ? <Check size={15} className="shrink-0 text-success" /> : <Info size={15} className="shrink-0 text-muted" />}
         <span className="min-w-0 flex-1">{toast.message}</span>
-        <button type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification" className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"><X size={13} /></button>
+        <button type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification" className="rounded-md p-1 text-toast-fg/60 transition hover:bg-hover hover:text-toast-fg"><X size={13} /></button>
       </div>)}
     </div>
   </ToastContext.Provider>;
