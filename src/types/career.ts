@@ -1,0 +1,140 @@
+export interface StudentProfile {
+  name: string;
+  education: string;
+  currentSkills: string[];
+  interests: string[];
+  careerGoal: string;
+  experienceLevel: "Beginner" | "Intermediate" | "Advanced";
+  weeklyHours: number;
+  targetTimelineWeeks: number;
+  selectedTargetRole: string | null;
+}
+
+export interface CareerPathRecommendation {
+  id: string;
+  title: string;
+  matchScore: number;
+  summary: string;
+  whyItFits: string;
+  requiredSkills: string[];
+  suggestedNextStep: string;
+  starterAction: string;
+  salaryRangeIndia: string;
+  demandLevel: "High" | "Very High" | "Growing";
+}
+
+export interface AssessmentQuestion {
+  id: string;
+  skillTag: string;
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+  type: "mcq" | "scenario";
+  question: string;
+  options?: string[];
+  correctOptionIndex?: number;
+  rubric?: string;
+  explanation: string;
+}
+
+export interface SkillScore {
+  skill: string;
+  score: number;
+  targetScore: number;
+  level: "Beginner" | "Developing" | "Proficient" | "Strong";
+}
+
+export interface QuestionReview {
+  questionId: string;
+  isCorrect: boolean;
+  feedback: string;
+}
+
+export interface SkillAssessmentResult {
+  targetRole: string;
+  completedAt: string;
+  overallScore: number;
+  skillBreakdown: SkillScore[];
+  strengths: string[];
+  weaknesses: string[];
+  summary: string;
+  questionReviews: QuestionReview[];
+}
+
+export interface ExistingSkillItem {
+  skill: string;
+  category: string;
+  status: "Verified" | "Self-Reported";
+}
+
+export interface MissingSkillItem {
+  skill: string;
+  category: string;
+  priority: "Critical" | "Important" | "Nice-to-have";
+  currentLevel: number;
+  requiredLevel: number;
+  whyItMatters: string;
+  estimatedHours: number;
+}
+
+export interface SkillGapReport {
+  targetRole: string;
+  readinessScore: number;
+  existingSkills: ExistingSkillItem[];
+  missingSkills: MissingSkillItem[];
+  identifiedGapSummary: string;
+  recommendedNextStep: string;
+}
+
+export interface RoadmapTask {
+  id: string;
+  title: string;
+  type: "Learn" | "Practice" | "Build" | "Review";
+  estimatedHours: number;
+  suggestedResource: string;
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface RoadmapPhase {
+  id: string;
+  timelineLabel: string;
+  learningFocus: string;
+  milestone: string;
+  skillsTargeted: string[];
+  tasks: RoadmapTask[];
+}
+
+export interface LearningRoadmap {
+  targetRole: string;
+  weeklyHours: number;
+  targetTimelineWeeks: number;
+  generatedAt: string;
+  overview: string;
+  phases: RoadmapPhase[];
+}
+
+export interface ActivityLogItem {
+  id: string;
+  timestamp: string;
+  label: string;
+  category: "Assessment" | "Roadmap" | "Milestone" | "Skill";
+}
+
+export interface ProjectRecommendation {
+  id: string;
+  title: string;
+  description: string;
+  skills: string[];
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+}
+
+export interface PrepResource {
+  id: string;
+  title: string;
+  type: "Interview" | "Resume" | "Portfolio" | "Application";
+  url?: string;
+  completed: boolean;
+}
+
+export interface ProgressState {
+  activityLog: ActivityLogItem[];
+}
