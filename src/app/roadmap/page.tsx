@@ -17,6 +17,7 @@ const typeStyles = {
 export default function RoadmapPage() {
   const {
     profile,
+    hydrated,
     updateProfile,
     selectedTargetRole,
     setSelectedTargetRole,
@@ -31,7 +32,8 @@ export default function RoadmapPage() {
   const [customRole, setCustomRole] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const autoRequestedRole = useRef("");
+  const roleInitialized = useRef(false);
+  const lastObservedRole = useRef<string | null>(selectedTargetRole);
   const roadmap = learningRoadmap?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? learningRoadmap : null;
 
   const generate = useCallback(async () => {
@@ -58,11 +60,19 @@ export default function RoadmapPage() {
   }, [selectedTargetRole, profile, skillGapReport, assessmentResult, setLearningRoadmap]);
 
   useEffect(() => {
-    if (selectedTargetRole && !roadmap && autoRequestedRole.current !== selectedTargetRole) {
-      autoRequestedRole.current = selectedTargetRole;
-      void generate();
+    if (!hydrated) return;
+    let roleChangeTimeout: number | undefined;
+    if (!roleInitialized.current) {
+      roleInitialized.current = true;
+      lastObservedRole.current = selectedTargetRole;
+      return;
     }
-  }, [selectedTargetRole, roadmap, generate]);
+    if (selectedTargetRole !== lastObservedRole.current) {
+      lastObservedRole.current = selectedTargetRole;
+      if (selectedTargetRole && !roadmap) roleChangeTimeout = window.setTimeout(() => void generate(), 0);
+    }
+    return () => { if (roleChangeTimeout !== undefined) window.clearTimeout(roleChangeTimeout); };
+  }, [hydrated, selectedTargetRole, roadmap, generate]);
 
   const tasks = useMemo(() => roadmap?.phases.flatMap((phase) => phase.tasks) ?? [], [roadmap]);
   const completedTasks = tasks.filter((task) => task.completed);
@@ -79,7 +89,7 @@ export default function RoadmapPage() {
 
       {error && <div role="alert" className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center"><div className="flex items-start gap-2.5"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-700" /><div><div className="text-xs font-semibold text-amber-950">Roadmap generation failed</div><p className="mt-1 text-xs leading-5 text-amber-800">{error}</p></div></div><button type="button" onClick={() => void generate()} className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-amber-900 shadow-sm">Try again</button></div>}
 
-      {loading && !roadmap && <div className="mt-6 animate-pulse space-y-4"><div className="h-32 rounded-2xl bg-slate-100" /><div className="grid gap-4 md:grid-cols-2"><div className="h-72 rounded-2xl bg-slate-100" /><div className="h-72 rounded-2xl bg-slate-100" /></div></div>}
+      {loading && !roadmap && <div role="status" className="mt-6"><p className="mb-3 text-xs font-medium text-slate-500">Planning a roadmap around your hours, timeline, and verified evidence…</p><div className="animate-pulse space-y-4"><div className="h-32 rounded-2xl bg-slate-100" /><div className="grid gap-4 md:grid-cols-2"><div className="h-72 rounded-2xl bg-slate-100" /><div className="h-72 rounded-2xl bg-slate-100" /></div></div></div>}
 
       {roadmap && <>
         <section className="mt-6 rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Roadmap progress</div><div className="mt-2 flex items-baseline gap-2"><span className="text-3xl font-semibold tracking-tight">{completion}%</span><span className="text-xs text-slate-400">complete</span></div></div><div className="flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-slate-300"><span><strong className="text-white">{completedTasks.length} of {tasks.length}</strong> tasks done</span><span><strong className="text-white">{completedHours} / {totalHours} hrs</strong> completed</span></div></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${completion}%` }} /></div><p className="mt-4 max-w-4xl text-xs leading-6 text-slate-300">{roadmap.overview}</p><div className="mt-3 text-[10px] text-slate-400">{roadmap.targetRole} · {roadmap.weeklyHours} hrs/week · {roadmap.targetTimelineWeeks} weeks · generated {new Date(roadmap.generatedAt).toLocaleDateString()}</div></section>

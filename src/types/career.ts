@@ -10,6 +10,29 @@ export interface StudentProfile {
   selectedTargetRole: string | null;
 }
 
+export interface ResumeProject {
+  name: string;
+  summary: string;
+  techStack: string[];
+}
+
+export interface GitHubRepository {
+  name: string;
+  description: string;
+  language: string | null;
+  stars: number;
+  updatedAt: string;
+  url: string;
+}
+
+export interface GitHubVerification {
+  username: string;
+  publicRepoCount: number;
+  topLanguages: string[];
+  repos: GitHubRepository[];
+  verifiedAt: string;
+}
+
 export interface CareerPathRecommendation {
   id: string;
   title: string;

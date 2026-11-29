@@ -15,12 +15,14 @@ import type {
   ActivityLogItem,
   AnswerEvaluation,
   CommitteeVerdict,
+  GitHubVerification,
   HiringCommitteeSession,
   LearningRoadmap,
   PrepPackage,
   ProgressState,
   ProjectRecommendation,
   ReviewerVote,
+  ResumeProject,
   RoadmapPatch,
   RoadmapPhase,
   RoadmapTask,
@@ -56,6 +58,8 @@ interface PersistedCareerState {
   answerEvaluations: Record<string, AnswerEvaluation>;
   prepAnswers: Record<string, string>;
   committeeSession: HiringCommitteeSession | null;
+  resumeProjects: ResumeProject[];
+  githubVerification: GitHubVerification | null;
   progress: ProgressState;
 }
 
@@ -77,6 +81,8 @@ interface CareerContextValue extends PersistedCareerState {
   setAnswerEvaluation: (questionId: string, evaluation: AnswerEvaluation) => void;
   setPrepAnswer: (questionId: string, answer: string) => void;
   setCommitteeSession: (session: HiringCommitteeSession | null) => void;
+  setResumeProjects: (projects: ResumeProject[]) => void;
+  setGithubVerification: (verification: GitHubVerification | null) => void;
   applyRoadmapPatches: (patches: RoadmapPatch[]) => void;
   recordVetoChallengeResult: (vetoId: string, passed: boolean, verifiedProof: string, updatedVotes: ReviewerVote[], newVerdict: CommitteeVerdict) => void;
   setProgress: (progress: ProgressState) => void;
@@ -97,6 +103,8 @@ const initialState = (): PersistedCareerState => ({
   answerEvaluations: {},
   prepAnswers: {},
   committeeSession: null,
+  resumeProjects: [],
+  githubVerification: null,
   progress: { activityLog: [] },
 });
 
@@ -299,6 +307,14 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, committeeSession }));
   }, []);
 
+  const setResumeProjects = useCallback((resumeProjects: ResumeProject[]) => {
+    setState((current) => ({ ...current, resumeProjects }));
+  }, []);
+
+  const setGithubVerification = useCallback((githubVerification: GitHubVerification | null) => {
+    setState((current) => ({ ...current, githubVerification }));
+  }, []);
+
   const applyRoadmapPatches = useCallback((patches: RoadmapPatch[]) => {
     if (!patches.length) return;
     setState((current) => {
@@ -411,12 +427,14 @@ export function CareerProvider({ children }: { children: ReactNode }) {
     setAnswerEvaluation,
     setPrepAnswer,
     setCommitteeSession,
+    setResumeProjects,
+    setGithubVerification,
     applyRoadmapPatches,
     recordVetoChallengeResult,
     setProgress: (progress) => setState((current) => ({ ...current, progress })),
     loadDemoProfile,
     resetAll,
-  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, setCommitteeSession, applyRoadmapPatches, recordVetoChallengeResult, loadDemoProfile, resetAll]);
+  }), [state, hydrated, updateProfile, setCareerRecommendations, setSelectedTargetRole, setLearningRoadmap, toggleRoadmapTask, markSkillAcquired, updateProjectStatus, setPrepPackage, togglePrepChecklistItem, setAnswerEvaluation, setPrepAnswer, setCommitteeSession, setResumeProjects, setGithubVerification, applyRoadmapPatches, recordVetoChallengeResult, loadDemoProfile, resetAll]);
 
   return <CareerContext.Provider value={value}>{children}</CareerContext.Provider>;
 }

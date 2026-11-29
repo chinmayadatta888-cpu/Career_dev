@@ -9,7 +9,7 @@ CareerCompass is an AI-powered career development workspace for college students
 ## Core features
 
 - **Closed-door hiring committee pre-mortem:** Simulate a six-month-ahead, three-persona hiring debrief with staged evidence-based debate, an official rejection autopsy, and three challengeable objections. Defend a veto in a two-minute no-hints broken-code exercise; a verified defense can flip the committee verdict, and one click turns the objections into roadmap tasks.
-- **Onboarding & profile:** Capture education, experience, skills, interests, goals, weekly hours, and target timeline. Profile data is stored in browser `localStorage`; no account is required.
+- **Profile import:** Upload a PDF resume (up to 5 MB) to extract editable profile details and project summaries. Scan a GitHub username against the live public REST API to import repository metadata and languages. Imported evidence stays in `localStorage`; no account is required.
 - **Discover careers:** Generate personalized technology career paths with match scores, India salary ranges, demand, and skill comparisons.
 - **Skill assessment:** Take a six-question role-focused diagnostic with deterministic multiple-choice scoring and AI feedback on a practical scenario.
 - **Skill gap analysis:** Compare current and target proficiency, rank missing skills, and estimate learning effort.
@@ -30,7 +30,7 @@ CareerCompass is an AI-powered career development workspace for college students
 
 ### AI tools, APIs, and models
 
-Gemini requests try **`gemini-2.5-flash`**, **`gemini-2.5-flash-lite`**, and **`gemini-2.0-flash`**, with retries and backoff for temporary 429/500/503/UNAVAILABLE failures. Since this project's key previously returned a 404 for `gemini-2.5-flash`, the app also retains the already-proven **`gemini-3.8-flash`** and **`gemini-3.5-flash-lite`** as compatibility fallbacks. The successful model depends on the API key's current access.
+Gemini requests try **`gemini-2.5-flash`**, **`gemini-2.5-flash-lite`**, and **`gemini-2.0-flash`**, with a single fast retry and failover for temporary 429/500/503/UNAVAILABLE failures. Gemini 2.5 calls set a zero thinking budget for lower latency. Since this project's key previously returned a 404 for `gemini-2.5-flash`, the app also retains the already-proven **`gemini-3.8-flash`** and **`gemini-3.5-flash-lite`** as compatibility fallbacks. The successful model depends on the API key's current access.
 
 Add your own Gemini API key to `.env.local`; the key is never sent to the browser.
 
@@ -54,7 +54,7 @@ Start the development server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Select **Load demo profile** to explore the experience quickly. Career path samples are available even before a Gemini key is configured.
+Open [http://localhost:3000](http://localhost:3000). Select **Just exploring? Load a sample student profile** to try the workflow. Career path samples are available even before a Gemini key is configured.
 
 Run the production checks with:
 

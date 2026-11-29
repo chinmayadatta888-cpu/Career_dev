@@ -23,6 +23,7 @@ const categoryStyle: Record<InterviewQuestion["category"], string> = {
 export default function PrepPage() {
   const {
     profile,
+    hydrated,
     selectedTargetRole,
     setSelectedTargetRole,
     careerRecommendations,
@@ -44,7 +45,8 @@ export default function PrepPage() {
   const [copiedAnswer, setCopiedAnswer] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const autoRequestedRole = useRef("");
+  const roleInitialized = useRef(false);
+  const lastObservedRole = useRef<string | null>(selectedTargetRole);
   const activePackage = prepPackage?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? prepPackage : null;
 
   const generate = useCallback(async () => {
@@ -65,11 +67,19 @@ export default function PrepPage() {
   }, [selectedTargetRole, profile, skillGapReport, projectRecommendations, setPrepPackage]);
 
   useEffect(() => {
-    if (selectedTargetRole && !activePackage && autoRequestedRole.current !== selectedTargetRole) {
-      autoRequestedRole.current = selectedTargetRole;
-      void generate();
+    if (!hydrated) return;
+    let roleChangeTimeout: number | undefined;
+    if (!roleInitialized.current) {
+      roleInitialized.current = true;
+      lastObservedRole.current = selectedTargetRole;
+      return;
     }
-  }, [selectedTargetRole, activePackage, generate]);
+    if (selectedTargetRole !== lastObservedRole.current) {
+      lastObservedRole.current = selectedTargetRole;
+      if (selectedTargetRole && !activePackage) roleChangeTimeout = window.setTimeout(() => void generate(), 0);
+    }
+    return () => { if (roleChangeTimeout !== undefined) window.clearTimeout(roleChangeTimeout); };
+  }, [hydrated, selectedTargetRole, activePackage, generate]);
 
   const selectedQuestion = useMemo(() => activePackage?.questions.find((question) => question.id === selectedQuestionId) ?? activePackage?.questions[0] ?? null, [activePackage, selectedQuestionId]);
   const answer = selectedQuestion ? prepAnswers[selectedQuestion.id] ?? "" : "";
@@ -107,7 +117,7 @@ export default function PrepPage() {
 
     {!selectedTargetRole ? <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><Target size={20} /></span><h2 className="mt-4 text-xl font-semibold">Choose a target role to get started</h2><p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">We’ll prepare interview questions, focused study topics, and application advice for your chosen role.</p>{careerRecommendations.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{careerRecommendations.map((item) => <button key={item.id} type="button" onClick={() => setSelectedTargetRole(item.title)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700">{item.title}</button>)}</div>}<div className="mt-5 flex flex-col gap-2 sm:flex-row"><input value={customRole} onChange={(event) => setCustomRole(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && customRole.trim()) setSelectedTargetRole(customRole.trim()); }} placeholder="e.g. Software Developer" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-50" /><button type="button" disabled={!customRole.trim()} onClick={() => setSelectedTargetRole(customRole.trim())} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300">Use this role <ArrowRight size={14} /></button></div></section> : <>
       {error && <div role="alert" className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center"><div className="flex items-start gap-2.5"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-700" /><p className="text-xs leading-5 text-amber-800">{error}</p></div>{!activePackage && <button type="button" onClick={() => void generate()} className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-amber-900 shadow-sm">Try again</button>}</div>}
-      {!activePackage && loading && <div className="mt-7 animate-pulse space-y-4"><div className="h-12 rounded-xl bg-slate-100" /><div className="h-96 rounded-2xl bg-slate-100" /></div>}
+      {!activePackage && loading && <div role="status" className="mt-7"><p className="mb-3 text-xs font-medium text-slate-500">Generating role-specific interview prep from your profile and projects…</p><div className="animate-pulse space-y-4"><div className="h-12 rounded-xl bg-slate-100" /><div className="h-96 rounded-2xl bg-slate-100" /></div></div>}
       {!activePackage && !loading && !error && <div className="mt-7 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"><Sparkles size={20} /></div><h2 className="mt-4 text-base font-semibold">Build confidence one answer at a time</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Prepare six tailored interview prompts, targeted revision topics, and a practical application checklist.</p><button type="button" onClick={() => void generate()} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"><Sparkles size={14} /> Prepare my workspace</button></div>}
 
       {activePackage && <>

@@ -77,6 +77,8 @@ export default function HiringCommitteePage() {
     setCommitteeSession,
     applyRoadmapPatches,
     recordVetoChallengeResult,
+    githubVerification,
+    resumeProjects,
   } = useCareerContext();
   const [customRole, setCustomRole] = useState("");
   const [simulating, setSimulating] = useState(false);
@@ -126,6 +128,8 @@ export default function HiringCommitteePage() {
           skillGapReport: matchingGap,
           projects: matchingProjects,
           roadmap: learningRoadmap?.targetRole.toLowerCase() === selectedTargetRole.toLowerCase() ? learningRoadmap : null,
+          githubVerification,
+          resumeProjects,
         }),
       });
       const data = await response.json() as { session?: HiringCommitteeSession; error?: string };
@@ -137,7 +141,7 @@ export default function HiringCommitteePage() {
     } finally {
       setSimulating(false);
     }
-  }, [selectedTargetRole, profile, matchingAssessment, matchingGap, matchingProjects, learningRoadmap, setCommitteeSession]);
+  }, [selectedTargetRole, profile, matchingAssessment, matchingGap, matchingProjects, learningRoadmap, githubVerification, resumeProjects, setCommitteeSession]);
 
   const loadChallenge = useCallback(async (veto: CommitteeVeto) => {
     if (!selectedTargetRole) return;
@@ -205,11 +209,13 @@ export default function HiringCommitteePage() {
     <section className="relative overflow-hidden rounded-[28px] border border-slate-200 bg-white px-5 py-7 shadow-sm sm:px-8 sm:py-9">
       <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-indigo-100/70 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-5"><div className="max-w-3xl"><div className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-indigo-700"><Gavel size={13} /> Flagship simulation · {session?.simulatedDateLabel ?? "6 Months Ahead"}</div><h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-[38px]">Closed-Door Hiring Committee Pre-Mortem</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">See how three strangers might have rejected your candidate packet six months from now, then challenge the evidence behind their veto.</p></div><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-300"><ShieldAlert size={26} /></span></div>
-      <div className="relative mt-7 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" aria-label="Candidate packet summary">
+      <div className="relative mt-7 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7" aria-label="Candidate packet summary">
         <PacketChip label="Target role" value={selectedTargetRole || "Not selected"} />
         <PacketChip label="Skills on file" value={`${profile.currentSkills.length} skills`} />
         <PacketChip label="Assessment" value={matchingAssessment ? `${matchingAssessment.overallScore}% score` : "Not taken"} />
         <PacketChip label="Projects" value={`${projectRecommendations.length} in packet`} />
+        <PacketChip label="Resume projects" value={`${resumeProjects.length} imported`} />
+        <PacketChip label="GitHub" value={githubVerification ? `${githubVerification.repos.length} scanned repos` : "Not scanned"} />
         <PacketChip label="Roadmap" value={learningRoadmap?.targetRole.toLowerCase() === selectedTargetRole?.toLowerCase() ? "Available" : "Not generated"} />
       </div>
       <div className="relative mt-6 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void simulate()} disabled={!selectedTargetRole || simulating} className="inline-flex h-12 items-center gap-2 rounded-xl bg-slate-950 px-5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-55">{simulating ? <LoaderCircle size={15} className="animate-spin" /> : session ? <RefreshCw size={15} /> : <Sparkles size={15} />}{session ? "Re-run Pre-Mortem" : "Simulate My Rejection (6 Months Ahead)"}</button><span className="text-[10px] text-slate-400">Evidence-based · Role-specific · Challengeable</span></div>
@@ -218,6 +224,7 @@ export default function HiringCommitteePage() {
     {!selectedTargetRole ? <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5"><div className="flex items-start gap-3"><AlertTriangle size={18} className="mt-0.5 text-amber-700" /><div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-amber-950">Choose a target role to build the candidate packet</h2><p className="mt-1 text-xs leading-5 text-amber-900/80">The committee needs a role to benchmark against. Choose one from your career matches or enter a custom role.</p>{careerRecommendations.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{careerRecommendations.map((item) => <button key={item.id} type="button" onClick={() => setSelectedTargetRole(item.title)} className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-[10px] font-semibold text-amber-950 hover:bg-amber-100">{item.title}</button>)}</div>}<div className="mt-3 flex gap-2"><input value={customRole} onChange={(event) => setCustomRole(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && customRole.trim()) setSelectedTargetRole(customRole.trim()); }} placeholder="e.g. Backend Engineer" className="h-10 min-w-0 max-w-sm flex-1 rounded-lg border border-amber-200 bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-amber-300" /><button type="button" disabled={!customRole.trim()} onClick={() => setSelectedTargetRole(customRole.trim())} className="rounded-lg bg-amber-900 px-3 text-[10px] font-semibold text-white disabled:opacity-40">Use role</button></div></div></div></section> : null}
 
     {simulationError && <div role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{simulationError}</div>}
+    {simulating && <section role="status" className="mt-5 rounded-2xl border border-indigo-100 bg-white p-5"><div className="flex items-center gap-2 text-xs font-semibold text-indigo-800"><LoaderCircle size={14} className="animate-spin" />The Recruiter, Staff Engineer, and Bar Raiser are reviewing your packet…</div><div className="mt-4 grid gap-2 md:grid-cols-3">{["Recruiter scan", "Engineering review", "Bar raiser vote"].map((label) => <div key={label} className="animate-pulse rounded-xl bg-slate-50 p-3"><div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">{label}</div><div className="mt-2 h-3 w-full rounded bg-slate-200" /><div className="mt-1.5 h-3 w-3/4 rounded bg-slate-100" /></div>)}</div></section>}
     {session && <>
       <section className="mt-7"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-indigo-700"><Users size={15} /> Closed-Door Deliberation Room</div><h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-950">What the committee said</h2><p className="mt-1 text-xs text-slate-500">Six turns, staged one at a time. Every remark is based on the candidate packet above.</p></div>{visibleTurns < session.debate.length && <button type="button" onClick={() => setVisibleTurns(session.debate.length)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-700 hover:border-indigo-200 hover:text-indigo-700">Reveal All</button>}</div><div className="space-y-3">{visibleDebate.map((turn) => <DebateCard key={turn.turn} turn={turn} />)}</div>{visibleTurns < session.debate.length && <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-400"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />The committee is continuing its debrief…</div>}</section>
 

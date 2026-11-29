@@ -7,11 +7,13 @@ const MODEL_CANDIDATES = [
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
-  // Keep the models already proven against this project's key as compatibility fallbacks.
+  // Retain models already proven against this project's key as compatibility fallbacks.
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
 ];
-const RETRY_DELAYS_MS = [800, 1500];
+const RETRY_DELAY_MS = 300;
+const MODEL_FAILOVER_DELAY_MS = 700;
+type InlineData = { mimeType: string; data: string };
 
 class InvalidGeminiJsonError extends Error {}
 
@@ -26,8 +28,7 @@ function statusCode(error: unknown) {
 }
 
 function isUnavailable(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  return /\bUNAVAILABLE\b/i.test(message);
+  return /\bUNAVAILABLE\b/i.test(error instanceof Error ? error.message : String(error));
 }
 
 function isRetryable(error: unknown) {
@@ -37,18 +38,18 @@ function isRetryable(error: unknown) {
 
 function stripCodeFence(value: string) {
   const trimmed = value.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  return (fenced?.[1] ?? trimmed).trim();
+  return (trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? trimmed).trim();
 }
 
-async function requestJson<T>(ai: GoogleGenAI, model: string, systemInstruction: string, userPrompt: string) {
+async function requestJson<T>(ai: GoogleGenAI, model: string, systemInstruction: string, userPrompt: string, inlineData?: InlineData) {
   const response = await ai.models.generateContent({
     model,
-    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+    contents: [{ role: "user", parts: [{ text: userPrompt }, ...(inlineData ? [{ inlineData }] : [])] }],
     config: {
       systemInstruction,
       responseMimeType: "application/json",
       temperature: 0.7,
+      ...(model === "gemini-2.5-flash" || model === "gemini-2.5-flash-lite" ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
     },
   });
   const text = response.text;
@@ -62,42 +63,46 @@ async function requestJson<T>(ai: GoogleGenAI, model: string, systemInstruction:
 
 function userFacingError(error: unknown) {
   const status = statusCode(error);
-  if (status) return `Gemini request failed with HTTP ${status}. Check the API key and model access.`;
-  return "Gemini returned an invalid response. Please try again.";
+  return status ? `Gemini request failed with HTTP ${status}. Check the API key and model access.` : "Gemini returned an invalid response. Please try again.";
 }
 
-export async function generateJsonWithModel<T>(systemInstruction: string, userPrompt: string): Promise<{ data: T; model: string }> {
+async function generateWithCandidates<T>(systemInstruction: string, userPrompt: string, inlineData?: InlineData): Promise<{ data: T; model: string }> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is missing. Add your key to .env.local to enable personalized AI recommendations.");
-  }
+  if (!apiKey) throw new Error("GEMINI_API_KEY is missing. Add your key to .env.local to enable personalized AI recommendations.");
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      timeout: 12_000,
-      retryOptions: { attempts: 1 },
-    },
-  });
+  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 12_000, retryOptions: { attempts: 1 } } });
   let lastError: unknown;
-  for (const model of MODEL_CANDIDATES) {
-    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+  for (let index = 0; index < MODEL_CANDIDATES.length; index += 1) {
+    const model = MODEL_CANDIDATES[index];
+    let modelFailedWithTransientError = false;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        return { data: await requestJson<T>(ai, model, systemInstruction, userPrompt), model };
+        return { data: await requestJson<T>(ai, model, systemInstruction, userPrompt, inlineData), model };
       } catch (error) {
         lastError = error;
         const status = statusCode(error);
         if (error instanceof InvalidGeminiJsonError || status === 404) break;
         if (!isRetryable(error)) throw new Error(userFacingError(error));
-        const delay = RETRY_DELAYS_MS[attempt];
-        if (delay === undefined) break;
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        modelFailedWithTransientError = true;
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
       }
+    }
+    if (modelFailedWithTransientError && index < MODEL_CANDIDATES.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, MODEL_FAILOVER_DELAY_MS));
     }
   }
 
   const status = statusCode(lastError);
   throw new Error(status ? `Gemini is temporarily unavailable (HTTP ${status}) across the configured models. Please retry shortly.` : "Gemini is temporarily unavailable across the configured models. Please retry shortly.");
+}
+
+export function generateJsonWithModel<T>(systemInstruction: string, userPrompt: string): Promise<{ data: T; model: string }> {
+  return generateWithCandidates<T>(systemInstruction, userPrompt);
+}
+
+export async function generateJsonWithInlineData<T>(systemInstruction: string, userPrompt: string, inlineData: InlineData): Promise<T> {
+  const result = await generateWithCandidates<T>(systemInstruction, userPrompt, inlineData);
+  return result.data;
 }
 
 export async function generateJson<T>(systemInstruction: string, userPrompt: string): Promise<T> {

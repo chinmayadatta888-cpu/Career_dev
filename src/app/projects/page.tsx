@@ -18,13 +18,14 @@ const difficultyStyle: Record<ProjectRecommendation["difficulty"], string> = {
 };
 
 export default function ProjectsPage() {
-  const { profile, selectedTargetRole, setSelectedTargetRole, careerRecommendations, skillGapReport, projectRecommendations, setProjectRecommendations, updateProjectStatus } = useCareerContext();
+  const { profile, hydrated, selectedTargetRole, setSelectedTargetRole, careerRecommendations, skillGapReport, projectRecommendations, setProjectRecommendations, updateProjectStatus, githubVerification, resumeProjects } = useCareerContext();
   const [customRole, setCustomRole] = useState("");
   const [filter, setFilter] = useState<DifficultyFilter>("All");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copiedProjectId, setCopiedProjectId] = useState("");
-  const autoRequestedRole = useRef("");
+  const roleInitialized = useRef(false);
+  const lastObservedRole = useRef<string | null>(selectedTargetRole);
   const hasProjects = projectRecommendations.length > 0;
 
   const generate = useCallback(async () => {
@@ -34,21 +35,29 @@ export default function ProjectsPage() {
       const response = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, targetRole: selectedTargetRole, skillGapReport }),
+        body: JSON.stringify({ profile, targetRole: selectedTargetRole, skillGapReport, githubVerification, resumeProjects }),
       });
       const data = await response.json() as { projects?: ProjectRecommendation[]; error?: string };
       if (!response.ok || !data.projects) throw new Error(data.error || "We couldn’t create project recommendations.");
       setProjectRecommendations(data.projects);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "We couldn’t create project recommendations."); }
     finally { setLoading(false); }
-  }, [selectedTargetRole, profile, skillGapReport, setProjectRecommendations]);
+  }, [selectedTargetRole, profile, skillGapReport, githubVerification, resumeProjects, setProjectRecommendations]);
 
   useEffect(() => {
-    if (selectedTargetRole && !hasProjects && autoRequestedRole.current !== selectedTargetRole) {
-      autoRequestedRole.current = selectedTargetRole;
-      void generate();
+    if (!hydrated) return;
+    let roleChangeTimeout: number | undefined;
+    if (!roleInitialized.current) {
+      roleInitialized.current = true;
+      lastObservedRole.current = selectedTargetRole;
+      return;
     }
-  }, [selectedTargetRole, hasProjects, generate]);
+    if (selectedTargetRole !== lastObservedRole.current) {
+      lastObservedRole.current = selectedTargetRole;
+      if (selectedTargetRole && !hasProjects) roleChangeTimeout = window.setTimeout(() => void generate(), 0);
+    }
+    return () => { if (roleChangeTimeout !== undefined) window.clearTimeout(roleChangeTimeout); };
+  }, [hydrated, selectedTargetRole, hasProjects, generate]);
 
   const visibleProjects = useMemo(() => projectRecommendations.filter((project) => filter === "All" || project.difficulty === filter), [projectRecommendations, filter]);
 
@@ -69,7 +78,7 @@ export default function ProjectsPage() {
       <div className="mt-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter projects by difficulty">{difficultyFilters.map((item) => <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`rounded-lg px-3 py-2 text-[10px] font-semibold transition ${filter === item ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-500 hover:text-slate-800"}`}>{item}</button>)}</div><button type="button" onClick={() => void generate()} disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-70">{loading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}{projectRecommendations.length ? "Regenerate projects" : "Generate project ideas"}</button></div>
 
       {error && <div role="alert" className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center"><div className="flex items-start gap-2.5"><TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-700" /><p className="text-xs leading-5 text-amber-800">{error}</p></div><button type="button" onClick={() => void generate()} className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-amber-900 shadow-sm">Try again</button></div>}
-      {loading && !projectRecommendations.length && <div className="mt-6 grid animate-pulse gap-4 xl:grid-cols-2">{[1,2,3,4].map((key) => <div key={key} className="h-[360px] rounded-2xl bg-slate-100" />)}</div>}
+      {loading && !projectRecommendations.length && <div role="status" className="mt-6"><p className="mb-3 text-xs font-medium text-slate-500">Building ideas from your skills, resume, and repository evidence…</p><div className="grid animate-pulse gap-4 xl:grid-cols-2">{[1,2,3,4].map((key) => <div key={key} className="h-[360px] rounded-2xl bg-slate-100" />)}</div></div>}
       {!loading && !projectRecommendations.length && !error && <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"><Sparkles size={21} /></span><h2 className="mt-4 text-base font-semibold">Create something worth showing</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Generate practical project plans matched to {selectedTargetRole} and your current skill gaps.</p><button type="button" onClick={() => void generate()} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"><Sparkles size={14} /> Generate projects</button></div>}
 
       {!loading && projectRecommendations.length > 0 && <>
