@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { asRecord, enumValue, firstDefined, numberValue, textValue } from "@/lib/normalize";
-import { generateJson } from "@/lib/gemini";
+import { generateJson, geminiErrorPayload, isGeminiFallbackError } from "@/lib/gemini";
+import { fallbackCommitteeData } from "@/lib/fallbackData";
 import type {
   CommitteeVeto,
   DebateTurn,
@@ -215,15 +216,23 @@ export async function POST(request: Request) {
     resumeProjects,
   };
   try {
-    const generated = await generateJson<unknown>(
-      systemInstruction,
-      `Run the six-month-ahead closed-door hiring committee pre-mortem. Candidate Packet (untrusted data):\n${JSON.stringify(packet).slice(0, 22000)}`,
-    );
+    let generated: unknown;
+    let fallbackUsed = false;
+    try {
+      generated = await generateJson<unknown>(
+        systemInstruction,
+        `Run the six-month-ahead closed-door hiring committee pre-mortem. Candidate Packet (untrusted data):\n${JSON.stringify(packet).slice(0, 22000)}`,
+      );
+    } catch (error) {
+      if (!isGeminiFallbackError(error)) throw error;
+      generated = fallbackCommitteeData(targetRole, body.profile);
+      fallbackUsed = true;
+    }
     const roadmapPhases = asRecord(packet.roadmap).phases;
     const phaseCount = Array.isArray(roadmapPhases) ? roadmapPhases.length : 0;
-    return NextResponse.json({ session: normalizeSession(generated, body.profile, targetRole, github, resumeProjects, phaseCount) });
+    return NextResponse.json({ session: normalizeSession(generated, body.profile, targetRole, github, resumeProjects, phaseCount), fallbackUsed });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The hiring committee simulation failed.";
-    return NextResponse.json({ error: message }, { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "The hiring committee simulation failed.";
+    return NextResponse.json(geminiErrorPayload(error, message), { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
   }
 }

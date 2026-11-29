@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJson } from "@/lib/gemini";
+import { generateJson, geminiErrorPayload } from "@/lib/gemini";
 import type { CareerPathRecommendation, StudentProfile } from "@/types/career";
 
 const systemInstruction = `You are an experienced India-focused technology career coach for college students and recent graduates. Return only valid JSON: an array of exactly four distinct CareerPathRecommendation objects. Each object must have id, title, matchScore (integer 0-100), summary, whyItFits, requiredSkills (array of strings), suggestedNextStep, starterAction, salaryRangeIndia (India entry-level annual LPA range such as ₹6–12 LPA), and demandLevel (exactly High, Very High, or Growing). Make recommendations realistic, beginner-friendly when appropriate, tailored to the student's stated education, existing skills, interests, available hours, timeline, and career goal. Do not invent credentials or make guarantees. Avoid duplicate or nearly identical roles.`;
@@ -36,8 +36,8 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ recommendations });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to generate career paths.";
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "Unable to generate career paths.";
     const status = message.startsWith("GEMINI_API_KEY") ? 503 : 502;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json(geminiErrorPayload(error, message), { status });
   }
 }

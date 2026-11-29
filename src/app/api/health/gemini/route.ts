@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJsonWithModel } from "@/lib/gemini";
+import { generateJsonWithModel, geminiErrorPayload } from "@/lib/gemini";
 
 export async function GET(request: Request) {
   // Reading request-specific data keeps the external Gemini probe out of build-time prerendering.
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     if (result.data.status !== "ok") throw new Error("Gemini health check returned an unexpected response.");
     return NextResponse.json({ ok: true, model: result.model, latencyMs: Date.now() - startedAt }, { headers: responseHeaders });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Gemini health check failed.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500, headers: responseHeaders });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "Gemini health check failed.";
+    return NextResponse.json({ ok: false, ...geminiErrorPayload(error, message) }, { status: 500, headers: responseHeaders });
   }
 }

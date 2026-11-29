@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJsonWithInlineData } from "@/lib/gemini";
+import { generateJsonWithInlineData, geminiErrorPayload } from "@/lib/gemini";
 import type { ResumeProject, StudentProfile } from "@/types/career";
 
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     const resumeProjects = normalizeProjects(firstValue(parsed, ["resumeProjects", "projects", "projectExperience"]));
     return NextResponse.json({ profile, resumeProjects });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The resume could not be parsed.";
-    return NextResponse.json({ error: message }, { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "The resume could not be parsed.";
+    return NextResponse.json(geminiErrorPayload(error, message), { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
   }
 }

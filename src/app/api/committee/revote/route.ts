@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJson } from "@/lib/gemini";
+import { generateJson, geminiErrorPayload } from "@/lib/gemini";
 import type { BrokenCodeChallenge, CommitteeVeto, ReviewerRole, ReviewerVote, VetoChallengeEvaluation } from "@/types/career";
 
 const reviewerRoles: ReviewerRole[] = ["Recruiter", "Staff Engineer", "Bar Raiser"];
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     };
     return NextResponse.json(response);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The committee could not evaluate your defense.";
-    return NextResponse.json({ error: message }, { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "The committee could not evaluate your defense.";
+    return NextResponse.json(geminiErrorPayload(error, message), { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
   }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJson } from "@/lib/gemini";
+import { generateJson, geminiErrorPayload } from "@/lib/gemini";
 import type { AnswerEvaluation } from "@/types/career";
 
 function isAnswerEvaluation(value: unknown): value is AnswerEvaluation {
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (!isAnswerEvaluation(evaluation)) return NextResponse.json({ error: "The answer evaluation came back in an unexpected format. Please try again." }, { status: 502 });
     return NextResponse.json({ evaluation });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The answer could not be evaluated.";
-    return NextResponse.json({ error: message }, { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "The answer could not be evaluated.";
+    return NextResponse.json(geminiErrorPayload(error, message), { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
   }
 }

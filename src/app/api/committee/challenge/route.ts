@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateJson } from "@/lib/gemini";
+import { generateJson, geminiErrorPayload } from "@/lib/gemini";
 import type { BrokenCodeChallenge, CommitteeVeto } from "@/types/career";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     };
     return NextResponse.json({ challenge });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "The broken-code challenge could not be generated.";
-    return NextResponse.json({ error: message }, { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
+    const message = error instanceof Error && error.message.startsWith("GEMINI_API_KEY") ? error.message : "The broken-code challenge could not be generated.";
+    return NextResponse.json(geminiErrorPayload(error, message), { status: message.startsWith("GEMINI_API_KEY") ? 503 : 502 });
   }
 }
