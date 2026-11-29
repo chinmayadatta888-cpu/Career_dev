@@ -4,7 +4,7 @@ CareerCompass is an AI-powered career development workspace for college students
 
 ## Working demo video
 
-[Add Google Drive Link to Working Demo Video Here]
+[Watch the final CareerCompass demo](public/final_record.mp4)
 
 ## Core features
 
